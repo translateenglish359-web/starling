@@ -2608,6 +2608,46 @@ impl Game<'_> {
                 distance.iter().map(|v| v * v).sum::<f64>() <= self.block_reach.powi(2)
             })
     }
+    /// Bridge assist, Bedrock's "bridging": while sneaking at an edge with a
+    /// block in hand and looking down at nothing, the block goes against the
+    /// side of the block underfoot that the player faces, as if that side had
+    /// been clicked. Vanilla's use path then validates the placement as usual.
+    fn bridge_assist_hit(&self) -> Option<Hit> {
+        if !self.keys.held(Mapping::Sneak) || self.pitch < 35.0 {
+            return None;
+        }
+        let held = self.held()?;
+        // Only block items: anything else would use the support block instead.
+        self.pack.assets.registry.default_state(&*held.item)?;
+        let p = self.player.as_ref()?;
+        let bx = p.position.x.floor() as i32;
+        let by = (p.position.y - 1.0e-3).floor() as i32;
+        let bz = p.position.z.floor() as i32;
+        let facts = self.res.facts();
+        if facts.is_air(self.world.block(bx, by, bz)) {
+            return None;
+        }
+        let [dx, _, dz] = view_vector(self.yaw, 0.0);
+        let face = if dx.abs() >= dz.abs() {
+            [if dx > 0.0 { 1 } else { -1 }, 0, 0]
+        } else {
+            [0, 0, if dz > 0.0 { 1 } else { -1 }]
+        };
+        // The cell the block would fill must be free, else vanilla places as usual.
+        if !facts.is_air(self.world.block(bx + face[0], by, bz + face[2])) {
+            return None;
+        }
+        Some(Hit {
+            pos: [bx, by, bz],
+            face,
+            point: [
+                f64::from(bx) + 0.5 + 0.5 * f64::from(face[0]),
+                f64::from(by) + 0.25,
+                f64::from(bz) + 0.5 + 0.5 * f64::from(face[2]),
+            ],
+            inside: false,
+        })
+    }
     /// The first block outline hit within `reach` along the unit `dir`.
     fn clip_ray(&self, origin: [f64; 3], dir: [f64; 3], reach: f64) -> Option<Hit> {
         self.clip_ray_fluids(origin, dir, reach, false)

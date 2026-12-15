@@ -57,6 +57,12 @@ impl Game<'_> {
             _ if self.entity_targeted() => None,
             _ => self.pick(),
         };
+        // Bridge assist: a use that hit nothing places against the support edge.
+        let block_hit = block_hit.or_else(|| {
+            (guest.is_none() && !self.entity_targeted())
+                .then(|| self.bridge_assist_hit())
+                .flatten()
+        });
         // A content mod's crank takes the use: held, it turns (game/kinetics.rs), and nothing is
         // placed against it.
         if block_hit

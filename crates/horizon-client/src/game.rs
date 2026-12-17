@@ -2612,7 +2612,7 @@ impl Game<'_> {
     /// block in hand and looking down at nothing, the block goes against the
     /// side of the block underfoot that the player faces, as if that side had
     /// been clicked. Vanilla's use path then validates the placement as usual.
-    fn bridge_assist_hit(&self) -> Option<Hit> {
+    fn bridge_assist_hit(&self, picked: Option<&Hit>) -> Option<Hit> {
         if !self.keys.held(Mapping::Sneak) || self.pitch < 35.0 {
             return None;
         }
@@ -2636,6 +2636,13 @@ impl Game<'_> {
         // The cell the block would fill must be free, else vanilla places as usual.
         if !facts.is_air(self.world.block(bx + face[0], by, bz + face[2])) {
             return None;
+        }
+        // A crosshair on a block at or above the support's level (a wall, say) places
+        // as usual. One on ground below the edge, or on the support itself, gives way.
+        if let Some(h) = picked {
+            if h.pos[1] >= by && h.pos != [bx, by, bz] {
+                return None;
+            }
         }
         Some(Hit {
             pos: [bx, by, bz],

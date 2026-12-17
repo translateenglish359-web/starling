@@ -58,11 +58,11 @@ impl Game<'_> {
             _ => self.pick(),
         };
         // Bridge assist: a use that hit nothing places against the support edge.
-        let block_hit = block_hit.or_else(|| {
-            (guest.is_none() && !self.entity_targeted())
-                .then(|| self.bridge_assist_hit())
-                .flatten()
-        });
+        let block_hit = if guest.is_none() && !self.entity_targeted() {
+            self.bridge_assist_hit(block_hit.as_ref()).or(block_hit)
+        } else {
+            block_hit
+        };
         // A content mod's crank takes the use: held, it turns (game/kinetics.rs), and nothing is
         // placed against it.
         if block_hit

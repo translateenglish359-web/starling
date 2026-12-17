@@ -59,20 +59,27 @@ impl Game<'_> {
         };
         // Bridge assist: a use that hit nothing places against the support edge.
         let block_hit = if guest.is_none() && !self.entity_targeted() {
+            let held_id = self.held().map(|s| s.item.to_string()).unwrap_or_default();
+            let sneak = self.keys.held(Mapping::Sneak);
+            let aim = if block_hit.is_some() { "kena block" } else { "kosong" };
             match self.bridge_assist_hit(block_hit.as_ref()) {
                 Ok(hit) => {
-                    self.system_message(crate::text::Text::literal("[bridge] assist dipakai".to_string()));
+                    self.system_message(crate::text::Text::literal(format!(
+                        "[bridge] OK, assist dipakai (item={held_id}, jongkok={sneak}, crosshair={aim})"
+                    )));
                     Some(hit)
                 }
                 Err(why) => {
-                    // While sneaking, say why the assist stayed out.
-                    if !why.is_empty() && self.keys.held(Mapping::Sneak) {
-                        self.system_message(crate::text::Text::literal(why.to_string()));
-                    }
+                    self.system_message(crate::text::Text::literal(format!(
+                        "[bridge] tidak aktif: {why} (item={held_id}, jongkok={sneak}, crosshair={aim})"
+                    )));
                     block_hit
                 }
             }
         } else {
+            self.system_message(crate::text::Text::literal(
+                "[bridge] dilewati: mode tamu atau crosshair mengenai entitas".to_string(),
+            ));
             block_hit
         };
         // A content mod's crank takes the use: held, it turns (game/kinetics.rs), and nothing is

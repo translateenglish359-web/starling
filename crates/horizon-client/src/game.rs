@@ -2613,16 +2613,16 @@ impl Game<'_> {
     /// as if that side had been clicked. Vanilla's use path then validates the
     /// placement as usual. `Err` says why not (empty: not applicable, stay silent).
     fn bridge_assist_hit(&self, picked: Option<&Hit>) -> std::result::Result<Hit, &'static str> {
-        let held = self.held().ok_or("")?;
+        let held = self.held().ok_or("tangan kosong")?;
         // Only block items: anything else would use the support block instead.
-        self.pack.assets.registry.default_state(&*held.item).ok_or("")?;
-        let p = self.player.as_ref().ok_or("")?;
+        self.pack.assets.registry.default_state(&*held.item).ok_or("item di tangan bukan block")?;
+        let p = self.player.as_ref().ok_or("data pemain tidak ada")?;
         let bx = p.position.x.floor() as i32;
         let by = (p.position.y - 1.0e-3).floor() as i32;
         let bz = p.position.z.floor() as i32;
         let facts = self.res.facts();
         if facts.is_air(self.world.block(bx, by, bz)) {
-            return Err("[bridge] tidak ada block di bawah kakimu (melayang?)");
+            return Err("tidak ada block di bawah kakimu (melayang?)");
         }
         let [dx, _, dz] = view_vector(self.yaw, 0.0);
         let face = if dx.abs() >= dz.abs() {
@@ -2632,13 +2632,13 @@ impl Game<'_> {
         };
         // The cell the block would fill must be free, else vanilla places as usual.
         if !facts.is_air(self.world.block(bx + face[0], by, bz + face[2])) {
-            return Err("[bridge] sisi yang kamu hadap sudah terisi block");
+            return Err("sisi yang kamu hadap sudah terisi block");
         }
         // A crosshair on a block at or above the support's level (a wall, say) places
         // as usual. One on ground below the edge, or on the support itself, gives way.
         if let Some(h) = picked {
             if h.pos[1] >= by && h.pos != [bx, by, bz] {
-                return Err("[bridge] crosshair kena block lain, penempatan biasa");
+                return Err("crosshair kena block setinggi atau lebih tinggi dari pijakan");
             }
         }
         Ok(Hit {

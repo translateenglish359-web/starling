@@ -2608,24 +2608,21 @@ impl Game<'_> {
                 distance.iter().map(|v| v * v).sum::<f64>() <= self.block_reach.powi(2)
             })
     }
-    /// Bridge assist, Bedrock's "bridging": while sneaking at an edge with a
-    /// block in hand and looking down at nothing, the block goes against the
-    /// side of the block underfoot that the player faces, as if that side had
-    /// been clicked. Vanilla's use path then validates the placement as usual.
-    fn bridge_assist_hit(&self, picked: Option<&Hit>) -> Option<Hit> {
-        if !self.keys.held(Mapping::Sneak) || self.pitch < 35.0 {
-            return None;
-        }
-        let held = self.held()?;
+    /// Bridge assist, Bedrock's "bridging": with a block in hand at an edge, the
+    /// block goes against the side of the block underfoot that the player faces,
+    /// as if that side had been clicked. Vanilla's use path then validates the
+    /// placement as usual. `Err` says why not (empty: not applicable, stay silent).
+    fn bridge_assist_hit(&self, picked: Option<&Hit>) -> Result<Hit, &'static str> {
+        let held = self.held().ok_or("")?;
         // Only block items: anything else would use the support block instead.
-        self.pack.assets.registry.default_state(&*held.item)?;
-        let p = self.player.as_ref()?;
+        self.pack.assets.registry.default_state(&*held.item).ok_or("")?;
+        let p = self.player.as_ref().ok_or("")?;
         let bx = p.position.x.floor() as i32;
         let by = (p.position.y - 1.0e-3).floor() as i32;
         let bz = p.position.z.floor() as i32;
         let facts = self.res.facts();
         if facts.is_air(self.world.block(bx, by, bz)) {
-            return None;
+            return Err("[bridge] tidak ada block di bawah kakimu (melayang?)");
         }
         let [dx, _, dz] = view_vector(self.yaw, 0.0);
         let face = if dx.abs() >= dz.abs() {
@@ -2635,16 +2632,16 @@ impl Game<'_> {
         };
         // The cell the block would fill must be free, else vanilla places as usual.
         if !facts.is_air(self.world.block(bx + face[0], by, bz + face[2])) {
-            return None;
+            return Err("[bridge] sisi yang kamu hadap sudah terisi block");
         }
         // A crosshair on a block at or above the support's level (a wall, say) places
         // as usual. One on ground below the edge, or on the support itself, gives way.
         if let Some(h) = picked {
             if h.pos[1] >= by && h.pos != [bx, by, bz] {
-                return None;
+                return Err("[bridge] crosshair kena block lain, penempatan biasa");
             }
         }
-        Some(Hit {
+        Ok(Hit {
             pos: [bx, by, bz],
             face,
             point: [

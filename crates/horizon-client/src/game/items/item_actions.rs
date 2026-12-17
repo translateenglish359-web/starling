@@ -59,7 +59,19 @@ impl Game<'_> {
         };
         // Bridge assist: a use that hit nothing places against the support edge.
         let block_hit = if guest.is_none() && !self.entity_targeted() {
-            self.bridge_assist_hit(block_hit.as_ref()).or(block_hit)
+            match self.bridge_assist_hit(block_hit.as_ref()) {
+                Ok(hit) => {
+                    self.system_message(Text::literal("[bridge] assist dipakai".to_string()));
+                    Some(hit)
+                }
+                Err(why) => {
+                    // While sneaking, say why the assist stayed out.
+                    if !why.is_empty() && self.keys.held(Mapping::Sneak) {
+                        self.system_message(Text::literal(why.to_string()));
+                    }
+                    block_hit
+                }
+            }
         } else {
             block_hit
         };

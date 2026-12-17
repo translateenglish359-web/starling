@@ -2612,7 +2612,7 @@ impl Game<'_> {
     /// block goes against the side of the block underfoot that the player faces,
     /// as if that side had been clicked. Vanilla's use path then validates the
     /// placement as usual. `Err` says why not (empty: not applicable, stay silent).
-    fn bridge_assist_hit(&self, picked: Option<&Hit>) -> Result<Hit, &'static str> {
+    fn bridge_assist_hit(&self, picked: Option<&Hit>) -> std::result::Result<Hit, &'static str> {
         let held = self.held().ok_or("")?;
         // Only block items: anything else would use the support block instead.
         self.pack.assets.registry.default_state(&*held.item).ok_or("")?;

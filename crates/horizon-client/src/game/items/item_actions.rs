@@ -61,13 +61,13 @@ impl Game<'_> {
         let block_hit = if guest.is_none() && !self.entity_targeted() {
             match self.bridge_assist_hit(block_hit.as_ref()) {
                 Ok(hit) => {
-                    self.system_message(Text::literal("[bridge] assist dipakai".to_string()));
+                    self.system_message(crate::text::Text::literal("[bridge] assist dipakai".to_string()));
                     Some(hit)
                 }
                 Err(why) => {
                     // While sneaking, say why the assist stayed out.
                     if !why.is_empty() && self.keys.held(Mapping::Sneak) {
-                        self.system_message(Text::literal(why.to_string()));
+                        self.system_message(crate::text::Text::literal(why.to_string()));
                     }
                     block_hit
                 }

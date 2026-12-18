@@ -90,13 +90,24 @@ impl Game<'_> {
     pub(super) fn tick_auto_refill(&mut self) {
         thread_local! {
             static LAST: std::cell::RefCell<Option<(usize, String)>> = std::cell::RefCell::new(None);
+            static ANNOUNCED: std::cell::Cell<bool> = std::cell::Cell::new(false);
         }
         let slot = self.selected;
+        // A stack of no items counts as empty too.
         let now = self
             .inventory
             .get(slot)
             .and_then(|s| s.as_ref())
+            .filter(|s| s.count > 0)
             .map(|s| s.item.to_string());
+        let note = |g: &mut Self, text: String| {
+            g.system_message(crate::text::Text::literal(format!("[refill] {text}")));
+        };
+        // Once per run, so the chat shows the refill is ticking at all.
+        if !self.creative && !ANNOUNCED.with(|a| a.replace(true)) {
+            let remote = self.remote.is_some();
+            note(self, format!("aktif (server={remote}, slot={slot})"));
+        }
         let before = LAST.with(|last| last.replace(now.clone().map(|item| (slot, item))));
         // Only on the tick the held stack ran out.
         if now.is_some() {
@@ -104,9 +115,6 @@ impl Game<'_> {
         }
         let Some((last_slot, item)) = before else {
             return;
-        };
-        let note = |g: &mut Self, text: String| {
-            g.system_message(crate::text::Text::literal(format!("[refill] {text}")));
         };
         let why = if self.creative {
             "tidak jalan: mode creative"
@@ -128,7 +136,7 @@ impl Game<'_> {
             i != slot
                 && self.inventory[i]
                     .as_ref()
-                    .is_some_and(|s| s.item.as_ref() == item.as_str())
+                    .is_some_and(|s| s.count > 0 && s.item.as_ref() == item.as_str())
         });
         let Some(source) = source else {
             note(self, format!("tidak ada block yang sama di inventory (item={item})"));

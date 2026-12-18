@@ -160,7 +160,11 @@ impl Game<'_> {
         let debug_stick = held
             .as_ref()
             .is_some_and(|stack| &*stack.item == "minecraft:debug_stick");
-        if let Some(hit) = self.pick() {
+        // Bridge assist on a server: at an edge, with a block in hand, the click goes out as a
+        // use on the side of the block underfoot that the player faces (`bridge_assist_hit`).
+        let picked = self.pick();
+        let hit = self.bridge_assist_hit(picked.as_ref()).ok().or(picked);
+        if let Some(hit) = hit {
             use mod_api::InteractionResult as Answer;
             use mod_api::TriState;
             let spectator = self.spectator();

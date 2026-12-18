@@ -57,34 +57,9 @@ impl Game<'_> {
             _ if self.entity_targeted() => None,
             _ => self.pick(),
         };
-        // Bridge assist: a use that hit nothing places against the support edge.
-        // Bridge assist applies to every use that reaches here, whoever's click it was.
-        let guest_kind = match guest {
-            None => "none",
-            Some(GuestUse::OnBlock(_)) => "OnBlock",
-            Some(GuestUse::Item(_)) => "Item",
-            Some(_) => "other",
-        };
-        let block_hit = {
-            let held_id = self.held().map(|s| s.item.to_string()).unwrap_or_default();
-            let sneak = self.keys.held(Mapping::Sneak);
-            let aim = if block_hit.is_some() { "kena block" } else { "kosong" };
-            let entity = self.entity_targeted();
-            match self.bridge_assist_hit(block_hit.as_ref()) {
-                Ok(hit) => {
-                    self.system_message(crate::text::Text::literal(format!(
-                        "[bridge] OK, assist dipakai (item={held_id}, jongkok={sneak}, crosshair={aim}, entitas={entity}, klik={guest_kind})"
-                    )));
-                    Some(hit)
-                }
-                Err(why) => {
-                    self.system_message(crate::text::Text::literal(format!(
-                        "[bridge] tidak aktif: {why} (item={held_id}, jongkok={sneak}, crosshair={aim}, entitas={entity}, klik={guest_kind})"
-                    )));
-                    block_hit
-                }
-            }
-        };
+        // Bridge assist: at an edge, with a block in hand, the use places against the side
+        // of the block underfoot that the player faces (see `bridge_assist_hit`).
+        let block_hit = self.bridge_assist_hit(block_hit.as_ref()).ok().or(block_hit);
         // A content mod's crank takes the use: held, it turns (game/kinetics.rs), and nothing is
         // placed against it.
         if block_hit

@@ -201,6 +201,28 @@ impl Game<'_> {
         area.finish(batch);
     }
 
+    /// Bedrock's bridging crosshair: a "<" and a ">" either side of the crosshair, pointing
+    /// out the way the block goes (sideways), while bridge assist would place a block.
+    fn draw_bridge_marker(&self, batch: &mut HudBatch, w: i32, h: i32) {
+        if self.bridge_assist_hit(self.pick().as_ref()).is_err() {
+            return;
+        }
+        let (cx, cy) = (((w - 15) / 2 + 7) as f32, ((h - 15) / 2 + 7) as f32);
+        let atlas = &self.gui.atlas;
+        let shadow = horizon_client::hud::rgba(0, 0, 0, 200);
+        let white = horizon_client::hud::rgba(255, 255, 255, 255);
+        // One chevron's pixels, as (columns out from the arrow's tip, rows from the centre).
+        let chevron = [(2.0, -2.0), (1.0, -1.0), (0.0, 0.0), (1.0, 1.0), (2.0, 2.0)];
+        for (side, tip) in [(-1.0_f32, cx - 17.0), (1.0, cx + 16.0)] {
+            for (colour, nudge) in [(shadow, 1.0), (white, 0.0)] {
+                for (out, row) in chevron {
+                    let x = tip - side * out + nudge;
+                    batch.fill(atlas, x, cy + row + nudge, 1.0, 1.0, colour);
+                }
+            }
+        }
+    }
+
     pub(super) fn draw_hud_crosshair(
         &mut self,
         batch: &mut HudBatch,
@@ -237,6 +259,7 @@ impl Game<'_> {
                     } else {
                         hud_layout::paint(batch, &g.gui.atlas, &draws);
                     }
+                    g.draw_bridge_marker(batch, wi, hi);
                 });
             }
         }

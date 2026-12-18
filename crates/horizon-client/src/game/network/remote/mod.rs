@@ -10212,6 +10212,32 @@ impl Game<'_> {
             self.swing_hand(Hand::Main, SwingAnimation::DEFAULT);
         }
     }
+    /// Auto refill on a server: the stack at inventory index `source` swaps into the empty
+    /// hotbar slot `hotbar`, as the inventory's hotbar-swap click (`ContainerInput.SWAP`,
+    /// the number key) does, predicted here and sent with the slots it changed.
+    pub(crate) fn remote_refill_hotbar(&mut self, hotbar: usize, source: usize) {
+        // Inventory index to the inventory menu's slot: the hotbar 36..=44, the rest alike.
+        let menu_slot = |i: usize| (if i < 9 { i + 36 } else { i }) as i16;
+        let moved = self.inventory[source].take();
+        self.inventory[hotbar] = moved.clone();
+        let changed: Vec<(i16, Option<ItemStack>)> =
+            vec![(menu_slot(source), None), (menu_slot(hotbar), moved)];
+        let changed = changed
+            .iter()
+            .map(|(i, s)| (*i, self.hashed_stack(s)))
+            .collect();
+        let carried = self.hashed_stack(&self.carried);
+        let state = self.remote.as_ref().map_or(0, |r| r.state_id);
+        self.send(S::ContainerClick(play::ContainerClick {
+            container: 0,
+            state,
+            slot: menu_slot(source),
+            button: hotbar as i8,
+            input: 2,
+            changed,
+            carried,
+        }));
+    }
     /// A QUICK_MOVE on the server's open menu with nothing predicted: the
     /// client's slots stay as they are and every slot it moved comes back from
     /// the server (`broadcastChanges`), the answer the next step waits for.

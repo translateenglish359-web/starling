@@ -98,27 +98,49 @@ impl Game<'_> {
             .and_then(|s| s.as_ref())
             .map(|s| s.item.to_string());
         let before = LAST.with(|last| last.replace(now.clone().map(|item| (slot, item))));
-        if now.is_some() || self.creative || self.screen != Screen::Playing {
+        // Only on the tick the held stack ran out.
+        if now.is_some() {
             return;
         }
         let Some((last_slot, item)) = before else {
             return;
         };
-        if last_slot != slot || self.pack.assets.registry.default_state(&item).is_none() {
+        let note = |g: &mut Self, text: String| {
+            g.system_message(crate::text::Text::literal(format!("[refill] {text}")));
+        };
+        let why = if self.creative {
+            "tidak jalan: mode creative"
+        } else if self.screen != Screen::Playing {
+            "tidak jalan: layar bukan permainan"
+        } else if last_slot != slot {
+            "tidak jalan: slot berganti"
+        } else if self.pack.assets.registry.default_state(&item).is_none() {
+            "tidak jalan: item bukan block"
+        } else {
+            ""
+        };
+        if !why.is_empty() {
+            note(self, format!("{why} (item={item})"));
             return;
         }
-        let source = (9..self.inventory.len()).find(|&i| {
-            self.inventory[i]
-                .as_ref()
-                .is_some_and(|s| s.item.as_ref() == item.as_str())
+        // The main inventory first, then the other hotbar slots.
+        let source = (9..self.inventory.len()).chain(0..9).find(|&i| {
+            i != slot
+                && self.inventory[i]
+                    .as_ref()
+                    .is_some_and(|s| s.item.as_ref() == item.as_str())
         });
-        if let Some(source) = source {
-            if self.remote.is_some() {
-                // On a server the move goes out as the inventory's hotbar swap.
-                self.remote_refill_hotbar(slot, source);
-            } else {
-                self.inventory[slot] = self.inventory[source].take();
-            }
+        let Some(source) = source else {
+            note(self, format!("tidak ada block yang sama di inventory (item={item})"));
+            return;
+        };
+        let remote = self.remote.is_some();
+        note(self, format!("mengisi slot {slot} dari slot {source} (server={remote})"));
+        if remote {
+            // On a server the move goes out as the inventory's hotbar swap.
+            self.remote_refill_hotbar(slot, source);
+        } else {
+            self.inventory[slot] = self.inventory[source].take();
         }
     }
     pub(super) fn tick_using(&mut self) {

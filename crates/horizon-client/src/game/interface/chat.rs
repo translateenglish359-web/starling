@@ -1378,6 +1378,13 @@ impl Game<'_> {
         self.ui.chat.add_recent(&message);
         // Night vision, vein miner and tree capitator on and off, kept on the client (never
         // sent to a server). The last two only act on the player's own world.
+        // The building guide: `.sch list`, `.sch load name`, `.sch here`, ...
+        if let Some(rest) = message.strip_prefix(".sch") {
+            if rest.is_empty() || rest.starts_with(' ') {
+                self.schematic_command(rest.trim());
+                return;
+            }
+        }
         let toggle = match message.as_str() {
             ".nv" | "/nv" | ".nightvision" => {
                 Some(("Night vision", &crate::game::NIGHT_VISION_TOGGLE, ""))

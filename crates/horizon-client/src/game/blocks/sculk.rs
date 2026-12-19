@@ -1612,6 +1612,9 @@ impl Game<'_> {
     /// (`GameRenderer.nightVisionScale`), or conduit power's water vision.
     pub(super) fn night_vision_intensity(&self, partial: f32) -> f32 {
         use mod_api::client::fog::FogType;
+        if crate::game::NIGHT_VISION_TOGGLE.load(std::sync::atomic::Ordering::Relaxed) {
+            return 1.0;
+        }
         if let Some(e) = self.potions.effects.get("night_vision") {
             // MobEffectInstance.endsWithin(200); -1 is infinite.
             return if e.duration < 0 || e.duration > 200 {

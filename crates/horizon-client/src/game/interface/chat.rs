@@ -1376,6 +1376,14 @@ impl Game<'_> {
             return;
         }
         self.ui.chat.add_recent(&message);
+        // Night vision on and off, kept on the client (never sent to a server).
+        if matches!(message.as_str(), ".nv" | "/nv" | ".nightvision") {
+            let on = !crate::game::NIGHT_VISION_TOGGLE
+                .fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
+            let state = if on { "ON" } else { "OFF" };
+            self.system_message(Text::literal(format!("Night vision: {state}")));
+            return;
+        }
         if let Some(args) =
             horizon_profiler_args(&message, self.remote.as_ref().map(|r| &r.chat_tree))
         {

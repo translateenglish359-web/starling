@@ -271,6 +271,11 @@ impl Game<'_> {
     /// `GameRenderer.nightVisionScale`, but not while Darkness is on.
     fn fog_night_vision(&self) -> f32 {
         let partial = self.clock.fraction() as f32;
+        if crate::game::NIGHT_VISION_TOGGLE.load(std::sync::atomic::Ordering::Relaxed)
+            && self.potions.effects.get("darkness").is_none()
+        {
+            return 1.0;
+        }
         match self.potions.effects.get("night_vision") {
             Some(e) if self.potions.effects.get("darkness").is_none() => {
                 // MobEffectInstance.endsWithin(200); -1 is infinite.

@@ -381,6 +381,9 @@ enum FallStep {
     /// Hit the ground in this block.
     Landed([i32; 3]),
 }
+/// The night vision toggle (`.nv` in chat): the world is drawn as under the potion.
+pub(crate) static NIGHT_VISION_TOGGLE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 /// A guest's right click comes as one packet per hand and part
 /// (`Minecraft.startUseItem`): `ServerGamePacketListenerImpl.handleUseItemOn`
 /// does the block's and `ItemStack.useOn`'s part, `handleUseItem` the

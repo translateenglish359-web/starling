@@ -86,11 +86,12 @@ impl Game<'_> {
         });
     }
     /// Auto refill: when the block in the selected hotbar slot runs out, a stack of the same
-    /// block from the main inventory takes its place. Survival; on a server the move is a hotbar-swap `ContainerClick`.
+    /// block from the inventory takes its place. Survival; on a server the move is a
+    /// hotbar-swap `ContainerClick`.
     pub(crate) fn tick_auto_refill(&mut self) {
         thread_local! {
             static LAST: std::cell::RefCell<Option<(usize, String)>> = std::cell::RefCell::new(None);
-            static ANNOUNCED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+            static COOLDOWN: std::cell::Cell<u32> = std::cell::Cell::new(0);
         }
         let slot = self.selected;
         // A stack of no items counts as empty too.
@@ -100,35 +101,21 @@ impl Game<'_> {
             .and_then(|s| s.as_ref())
             .filter(|s| s.count > 0)
             .map(|s| s.item.to_string());
-        let note = |g: &mut Self, text: String| {
-            g.system_message(crate::text::Text::literal(format!("[refill] {text}")));
-        };
-        // Once per run, so the chat shows the refill is ticking at all.
-        if !self.creative && !ANNOUNCED.with(|a| a.replace(true)) {
-            let remote = self.remote.is_some();
-            note(self, format!("aktif (server={remote}, slot={slot})"));
-        }
         let before = LAST.with(|last| last.replace(now.clone().map(|item| (slot, item))));
-        // Only on the tick the held stack ran out.
-        if now.is_some() {
+        // Right after a refill the server's older answers still show the slot empty; they
+        // must not start a second one (that would swap stacks around).
+        let waiting = COOLDOWN.with(|c| {
+            let left = c.get();
+            c.set(left.saturating_sub(1));
+            left > 0
+        });
+        if waiting || now.is_some() || self.creative || self.screen != Screen::Playing {
             return;
         }
         let Some((last_slot, item)) = before else {
             return;
         };
-        let why = if self.creative {
-            "tidak jalan: mode creative"
-        } else if self.screen != Screen::Playing {
-            "tidak jalan: layar bukan permainan"
-        } else if last_slot != slot {
-            "tidak jalan: slot berganti"
-        } else if self.pack.assets.registry.default_state(&item).is_none() {
-            "tidak jalan: item bukan block"
-        } else {
-            ""
-        };
-        if !why.is_empty() {
-            note(self, format!("{why} (item={item})"));
+        if last_slot != slot || self.pack.assets.registry.default_state(&item).is_none() {
             return;
         }
         // The main inventory first, then the other hotbar slots.
@@ -139,13 +126,10 @@ impl Game<'_> {
                     .is_some_and(|s| s.count > 0 && s.item.as_ref() == item.as_str())
         });
         let Some(source) = source else {
-            note(self, format!("tidak ada block yang sama di inventory (item={item})"));
             return;
         };
-        let remote = self.remote.is_some();
-        note(self, format!("mengisi slot {slot} dari slot {source} (server={remote})"));
-        if remote {
-            // On a server the move goes out as the inventory's hotbar swap.
+        COOLDOWN.with(|c| c.set(20));
+        if self.remote.is_some() {
             self.remote_refill_hotbar(slot, source);
         } else {
             self.inventory[slot] = self.inventory[source].take();

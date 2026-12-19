@@ -35,10 +35,87 @@ impl Game<'_> {
     /// A break inside another (a mod breaking more blocks from its
     /// `native_destroy_block`) keeps the outer break's own events.
     pub(super) fn player_break_block(&mut self, pos: [i32; 3]) -> Result<bool> {
+        // The block's name before it goes, for the vein miner and the tree capitator.
+        let name = self
+            .res
+            .facts()
+            .get(self.world.block(pos[0], pos[1], pos[2]))
+            .name
+            .to_string();
         let outer = self.lan_break_pos.replace(pos);
         let broken = self.with_player_actor(|game| game.break_block_as_player(pos));
         self.lan_break_pos = outer;
+        if matches!(broken, Ok(true)) {
+            self.break_connected(pos, &name);
+        }
         broken
+    }
+
+    /// Vein miner (ores) and tree capitator (logs), switched with `.vm` and `.tc` in chat:
+    /// after a survival player's break, the blocks of the same kind joined to it break too,
+    /// each as that player's own break (drops and tool wear included). It runs where the
+    /// world does, so only on the player's own world, never on someone else's server.
+    fn break_connected(&mut self, origin: [i32; 3], name: &str) {
+        use std::sync::atomic::Ordering::Relaxed;
+        thread_local! {
+            static BUSY: std::cell::Cell<bool> = std::cell::Cell::new(false);
+        }
+        if self.creative || BUSY.with(|b| b.get()) {
+            return;
+        }
+        let ore = name.ends_with("_ore") || name == "minecraft:ancient_debris";
+        let log = ["_log", "_stem", "_wood", "_hyphae"]
+            .iter()
+            .any(|end| name.ends_with(end));
+        let limit = if ore && crate::game::VEIN_MINER.load(Relaxed) {
+            64
+        } else if log && crate::game::TREE_CAPITATOR.load(Relaxed) {
+            160
+        } else {
+            return;
+        };
+        // Deepslate ores count as the same ore as the stone ones.
+        let family = |n: &str| match n.strip_prefix("minecraft:deepslate_") {
+            Some(rest) if rest.ends_with("_ore") => format!("minecraft:{rest}"),
+            _ => n.to_string(),
+        };
+        let want = family(name);
+        let had_tool = self.held().is_some();
+        BUSY.with(|b| b.set(true));
+        let mut seen = std::collections::HashSet::new();
+        seen.insert(origin);
+        let mut queue = std::collections::VecDeque::new();
+        queue.push_back(origin);
+        let mut broke = 0;
+        'search: while let Some(at) = queue.pop_front() {
+            for dx in -1..=1 {
+                for dy in -1..=1 {
+                    for dz in -1..=1 {
+                        let next = [at[0] + dx, at[1] + dy, at[2] + dz];
+                        if !seen.insert(next) {
+                            continue;
+                        }
+                        let state = self.world.block(next[0], next[1], next[2]);
+                        let kind = self.res.facts().get(state).name.to_string();
+                        if family(&kind) != want {
+                            continue;
+                        }
+                        queue.push_back(next);
+                        // A tool that wore out stops the rest.
+                        if broke >= limit || (had_tool && self.held().is_none()) {
+                            break 'search;
+                        }
+                        if matches!(
+                            self.with_player_actor(|game| game.break_block_as_player(next)),
+                            Ok(true)
+                        ) {
+                            broke += 1;
+                        }
+                    }
+                }
+            }
+        }
+        BUSY.with(|b| b.set(false));
     }
 
     /// `BundleItem.dropContent`: `removeOneItemFromBundle` and `Player.drop`,

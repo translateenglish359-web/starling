@@ -384,6 +384,11 @@ enum FallStep {
 /// The night vision toggle (`.nv` in chat): the world is drawn as under the potion.
 pub(crate) static NIGHT_VISION_TOGGLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+/// Vein miner (`.vm` in chat) and tree capitator (`.tc`): on the player's own world.
+pub(crate) static VEIN_MINER: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+pub(crate) static TREE_CAPITATOR: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 /// A guest's right click comes as one packet per hand and part
 /// (`Minecraft.startUseItem`): `ServerGamePacketListenerImpl.handleUseItemOn`
 /// does the block's and `ItemStack.useOn`'s part, `handleUseItem` the

@@ -1376,12 +1376,28 @@ impl Game<'_> {
             return;
         }
         self.ui.chat.add_recent(&message);
-        // Night vision on and off, kept on the client (never sent to a server).
-        if matches!(message.as_str(), ".nv" | "/nv" | ".nightvision") {
-            let on = !crate::game::NIGHT_VISION_TOGGLE
-                .fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
+        // Night vision, vein miner and tree capitator on and off, kept on the client (never
+        // sent to a server). The last two only act on the player's own world.
+        let toggle = match message.as_str() {
+            ".nv" | "/nv" | ".nightvision" => {
+                Some(("Night vision", &crate::game::NIGHT_VISION_TOGGLE, ""))
+            }
+            ".vm" | "/vm" | ".veinminer" => Some((
+                "Vein miner",
+                &crate::game::VEIN_MINER,
+                " (hanya di world sendiri, survival)",
+            )),
+            ".tc" | "/tc" | ".treecapitator" => Some((
+                "Tree capitator",
+                &crate::game::TREE_CAPITATOR,
+                " (hanya di world sendiri, survival)",
+            )),
+            _ => None,
+        };
+        if let Some((label, flag, note)) = toggle {
+            let on = !flag.fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
             let state = if on { "ON" } else { "OFF" };
-            self.system_message(Text::literal(format!("Night vision: {state}")));
+            self.system_message(Text::literal(format!("{label}: {state}{note}")));
             return;
         }
         if let Some(args) =

@@ -57,6 +57,8 @@ impl Game<'_> {
         self.ui.chat.tick(&self.gui.atlas, chat_ticks);
         self.tick_sign_editor();
         self.track_experience_display();
+        // Auto refill: the window's own tick when it plays on a server (also the world's own).
+        self.tick_auto_refill();
         self.tick_enchanting_book();
         // Leaving a slot clears its bundle's selection here and on the server.
         self.tick_bundle_hover();

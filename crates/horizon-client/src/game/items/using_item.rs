@@ -87,7 +87,7 @@ impl Game<'_> {
     }
     /// Auto refill: when the block in the selected hotbar slot runs out, a stack of the same
     /// block from the main inventory takes its place. Survival; on a server the move is a hotbar-swap `ContainerClick`.
-    pub(super) fn tick_auto_refill(&mut self) {
+    pub(crate) fn tick_auto_refill(&mut self) {
         thread_local! {
             static LAST: std::cell::RefCell<Option<(usize, String)>> = std::cell::RefCell::new(None);
             static ANNOUNCED: std::cell::Cell<bool> = std::cell::Cell::new(false);

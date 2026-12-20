@@ -322,7 +322,7 @@ impl Game<'_> {
         }
         // Minecraft.cameraEntity: a server's spectator camera on a mob or
         // another player.
-        let (entity, descending, entity_kind) = match self.spectated_camera_snapshot() {
+        let (mut entity, descending, entity_kind) = match self.spectated_camera_snapshot() {
             Some(e) => (
                 e,
                 false,
@@ -343,6 +343,16 @@ impl Game<'_> {
                 )
             }
         };
+        // Freelook (`.fl`): the camera looks where the freelook angles say, the player stays put.
+        if crate::game::FREELOOK.load(std::sync::atomic::Ordering::Relaxed) {
+            let (yaw, pitch) = *crate::game::FREELOOK_ANGLES
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            entity.y_rot = yaw;
+            entity.y_rot_o = yaw;
+            entity.x_rot = pitch;
+            entity.x_rot_o = pitch;
+        }
         let mut view = self.view;
         let pull = self.hooks_camera_distance(partial);
         let kind = self.camera_type;
@@ -698,6 +708,15 @@ impl Game<'_> {
     /// The model's old pitch is the player's `xRotO`, which the turn moves
     /// with `xRot` (`turn_rotation`).
     pub(super) fn turn_player(&mut self, xo: f64, yo: f64) {
+        // Freelook (`.fl`): the look turns the camera, not the player.
+        if crate::game::FREELOOK.load(std::sync::atomic::Ordering::Relaxed) && !self.studio.flying() {
+            let mut angles = crate::game::FREELOOK_ANGLES
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            angles.0 += (xo * 0.15) as f32;
+            angles.1 = (angles.1 + (yo * 0.15) as f32).clamp(-90.0, 90.0);
+            return;
+        }
         if self.studio.flying() {
             self.studio
                 .freecam

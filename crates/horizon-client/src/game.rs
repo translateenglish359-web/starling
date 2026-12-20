@@ -12184,3 +12184,8 @@ mod sign_chain_tests;
 #[cfg(test)]
 #[path = "game/interface/tests/sign_use_tests.rs"]
 mod sign_use_tests;
+
+/// Freelook (`.fl` in chat): while on, the look input turns the camera on its own angles
+/// (yaw, pitch) and the player keeps the way they face.
+pub(crate) static FREELOOK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static FREELOOK_ANGLES: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 0.0));

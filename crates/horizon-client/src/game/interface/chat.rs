@@ -1376,6 +1376,21 @@ impl Game<'_> {
             return;
         }
         self.ui.chat.add_recent(&message);
+        // Freelook on and off: the camera starts where the player looks.
+        if matches!(message.as_str(), ".fl" | "/fl" | ".freelook") {
+            use std::sync::atomic::Ordering::Relaxed;
+            let on = !crate::game::FREELOOK.fetch_xor(true, Relaxed);
+            if on {
+                *crate::game::FREELOOK_ANGLES
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = (self.yaw, self.pitch);
+            }
+            let state = if on { "ON" } else { "OFF" };
+            self.system_message(Text::literal(format!(
+                "Freelook: {state} (paling enak dengan kamera orang ketiga)"
+            )));
+            return;
+        }
         // Night vision, vein miner and tree capitator on and off, kept on the client (never
         // sent to a server). The last two only act on the player's own world.
         // The building guide: `.sch list`, `.sch load name`, `.sch here`, ...

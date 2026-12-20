@@ -52,7 +52,7 @@ fn triple(tag: &Tag) -> Option<[i32; 3]> {
     Some([int_of(tag, "x")?, int_of(tag, "y")?, int_of(tag, "z")?])
 }
 
-fn load_litematic(path: &std::path::Path) -> Result<Schematic, String> {
+fn load_litematic(path: &std::path::Path) -> std::result::Result<Schematic, String> {
     use std::io::Read;
     let packed = std::fs::read(path).map_err(|e| format!("file tidak bisa dibuka: {e}"))?;
     let mut bytes = Vec::new();

@@ -80,6 +80,9 @@ impl Game<'_> {
             _ => n.to_string(),
         };
         let want = family(name);
+        // Tree capitator also follows and breaks connected leaf blocks.
+        // Leaves are included only when the original block was a log/stem/wood.
+        let include_leaves = log && crate::game::TREE_CAPITATOR.load(Relaxed);
         let had_tool = self.held().is_some();
         BUSY.with(|b| b.set(true));
         let mut seen = std::collections::HashSet::new();
@@ -97,7 +100,9 @@ impl Game<'_> {
                         }
                         let state = self.world.block(next[0], next[1], next[2]);
                         let kind = self.res.facts().get(state).name.to_string();
-                        if family(&kind) != want {
+                        let same_ore_or_log = family(&kind) == want;
+                        let connected_leaf = include_leaves && kind.ends_with("_leaves");
+                        if !same_ore_or_log && !connected_leaf {
                             continue;
                         }
                         queue.push_back(next);

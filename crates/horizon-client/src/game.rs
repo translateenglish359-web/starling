@@ -5162,6 +5162,9 @@ impl Game<'_> {
         let area = hud_room::HudArea::begin(&mut batch, margins);
         let (w, h) = (batch.width, batch.height);
         let (wi, hi) = (w as i32, h as i32);
+        if show_hud {
+            self.draw_coordinates_hud(&mut batch);
+        }
         self.ui.room = self.hud_room(w, h, show_hud);
         if show_hud {
             self.gui_layer("minecraft:hotbar", &mut batch, |g, batch| {

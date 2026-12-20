@@ -8,6 +8,7 @@ use horizon_client::hud::HudBatch;
 use horizon_client::hud_kit::motion::Clock;
 use horizon_client::hud_kit::room::{Keep, Room};
 use horizon_client::{boss_overlay, hud_layout, hud_overlays};
+use horizon_client::text::Text;
 
 /// The HUD works in local safe-area coordinates. Move its vertices and item
 /// scissors back into the full frame after drawing it.
@@ -199,6 +200,48 @@ impl Game<'_> {
             .draw(self.settings.horizon.overlay, batch, &self.gui.atlas);
         self.draw_stats_overlay(batch);
         area.finish(batch);
+    }
+
+    /// Always-on coordinates and world clock, drawn with the normal HUD.
+    pub(super) fn draw_coordinates_hud(&self, batch: &mut HudBatch) {
+        let Some(player) = self.player.as_ref() else {
+            return;
+        };
+        let x = player.position.x.floor() as i32;
+        let y = player.position.y.floor() as i32;
+        let z = player.position.z.floor() as i32;
+
+        // Minecraft day_time is measured in ticks; 0 ticks is 06:00.
+        let day_time = self.view_day_time();
+        let day = day_time.div_euclid(24_000) + 1;
+        let clock = (day_time.rem_euclid(24_000) + 6_000).rem_euclid(24_000);
+        let hour = clock / 1_000;
+        let minute = (clock % 1_000) * 60 / 1_000;
+
+        let label = Text::literal(format!(
+            "XYZ {x} {y} {z} | DAY {day} [{hour:02}:{minute:02}]"
+        ));
+        let font = &self.gui.atlas.font;
+        let width = hud_layout::width(font, &label);
+        let left = ((batch.width as i32 - width) / 2).max(4);
+        let top = 5;
+        let draws = [
+            hud_layout::GuiDraw::Fill {
+                x0: left - 4,
+                y0: top - 3,
+                x1: left + width + 4,
+                y1: top + 11,
+                color: 0x9000_0000,
+            },
+            hud_layout::GuiDraw::Text {
+                text: label,
+                x: left,
+                y: top,
+                color: 0xFFFF_FFFF,
+                shadow: true,
+            },
+        ];
+        hud_layout::paint(batch, &self.gui.atlas, &draws);
     }
 
     /// Bedrock's bridging crosshair: a "<" and a ">" either side of the crosshair, pointing

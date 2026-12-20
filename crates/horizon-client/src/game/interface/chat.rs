@@ -1399,6 +1399,7 @@ impl Game<'_> {
                 &crate::game::TREE_CAPITATOR,
                 " (hanya di world sendiri, survival)",
             )),
+            ".xyz" | "/xyz" | ".coords" => Some(("Koordinat", &crate::game::COORDS_HUD, "")),
             _ => None,
         };
         if let Some((label, flag, note)) = toggle {

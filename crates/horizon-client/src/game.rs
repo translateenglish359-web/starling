@@ -384,6 +384,9 @@ enum FallStep {
 /// The night vision toggle (`.nv` in chat): the world is drawn as under the potion.
 pub(crate) static NIGHT_VISION_TOGGLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+/// The coordinates line above the hotbar (`.xyz` in chat); on from the start.
+pub(crate) static COORDS_HUD: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
 /// Vein miner (`.vm` in chat) and tree capitator (`.tc`): on the player's own world.
 pub(crate) static VEIN_MINER: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);

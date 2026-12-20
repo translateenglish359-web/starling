@@ -3,11 +3,12 @@
 use super::*;
 use horizon_core::nbt::{Limits, Tag};
 use mod_api::{WorldDepth, WorldLine, WorldQuad};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 /// Blocks within this many blocks of the player are checked, and at most `MAX_BOXES` nearest
 /// of the missing ones drawn, so a huge schematic stays light.
-const RADIUS: i32 = 9;
+const RADIUS: i32 = 14;
 const MAX_BOXES: usize = 300;
 /// Cells a schematic may hold (a 32-bit phone has little memory).
 const MAX_CELLS: usize = 64_000_000;
@@ -31,6 +32,15 @@ struct Schematic {
 }
 
 static SCHEMATIC: Mutex<Option<Schematic>> = Mutex::new(None);
+/// How many boxes the last frame drew (for `.sch info`).
+static DRAWN: AtomicUsize = AtomicUsize::new(0);
+
+/// The schematic's size over all its regions.
+fn extent(s: &Schematic) -> [i32; 3] {
+    s.regions.iter().fold([0; 3], |m, r| {
+        std::array::from_fn(|a| m[a].max(r.offset[a] + r.size[a]))
+    })
+}
 
 fn schematics_dir() -> std::path::PathBuf {
     let android = std::path::PathBuf::from("/storage/emulated/0/StarlingPreview");
@@ -282,6 +292,52 @@ impl Game<'_> {
                                 "pakai: .sch move dx dy dz".to_string()
                             }
                         }
+                        "middle" => match feet {
+                            Some(f) => {
+                                let e = extent(s);
+                                s.origin = [f[0] - e[0] / 2, f[1], f[2] - e[2] / 2];
+                                format!(
+                                    "sudut bangunan di {} {} {}; kamu di tengah lantai bawahnya",
+                                    s.origin[0], s.origin[1], s.origin[2]
+                                )
+                            }
+                            None => "posisi pemain belum ada".to_string(),
+                        },
+                        "find" => match feet {
+                            None => "posisi pemain belum ada".to_string(),
+                            Some(f) => {
+                                let mut best: Option<(i64, [i32; 3])> = None;
+                                for region in &s.regions {
+                                    let base: [i32; 3] =
+                                        std::array::from_fn(|a| s.origin[a] + region.offset[a]);
+                                    let (sx, sz) = (region.size[0] as usize, region.size[2] as usize);
+                                    for (i, &entry) in region.cells.iter().enumerate() {
+                                        if region.air[entry as usize] {
+                                            continue;
+                                        }
+                                        let d = [
+                                            base[0] + (i % sx) as i32 - f[0],
+                                            base[1] + (i / (sx * sz)) as i32 - f[1],
+                                            base[2] + ((i / sx) % sz) as i32 - f[2],
+                                        ];
+                                        let q: i64 = d.iter().map(|&v| i64::from(v) * i64::from(v)).sum();
+                                        if best.map_or(true, |b| q < b.0) {
+                                            best = Some((q, d));
+                                        }
+                                    }
+                                }
+                                match best {
+                                    Some((q, d)) => format!(
+                                        "block terdekat: x {:+} y {:+} z {:+} dari kamu, jarak {} (x+ timur, z+ selatan, y+ atas)",
+                                        d[0],
+                                        d[1],
+                                        d[2],
+                                        (q as f64).sqrt().round() as i64
+                                    ),
+                                    None => "bangunan ini kosong".to_string(),
+                                }
+                            }
+                        },
                         "on" => {
                             s.shown = true;
                             "hologram menyala".to_string()
@@ -311,15 +367,16 @@ impl Game<'_> {
                             format!("lapisan {now}")
                         }
                         "info" => format!(
-                            "{} di {} {} {}, lapisan {}, {}",
+                            "{} di {} {} {}, lapisan {}, {}, kotak digambar {}",
                             s.name,
                             s.origin[0],
                             s.origin[1],
                             s.origin[2],
                             s.layer.map_or("semua".to_string(), |l| l.to_string()),
-                            if s.shown { "menyala" } else { "mati" }
+                            if s.shown { "menyala" } else { "mati" },
+                            DRAWN.load(Ordering::Relaxed)
                         ),
-                        _ => "perintah: list, load nama, here, move dx dy dz, layer n|all, up, down, on, off, info"
+                        _ => "perintah: list, load nama, here, middle, find, move dx dy dz, layer n|all, up, down, on, off, info"
                             .to_string(),
                     },
                 };
@@ -345,6 +402,7 @@ impl Game<'_> {
             p.position.z.floor() as i32,
         ];
         let facts = self.res.facts();
+        let (origin, ext) = (s.origin, extent(s));
         // (distance squared, world position, colour index or none when wrong)
         let mut found: Vec<(i32, [i32; 3], Option<usize>)> = Vec::new();
         for region in &s.regions {
@@ -387,8 +445,32 @@ impl Game<'_> {
         }
         drop(guard);
         found.sort_by_key(|f| f.0);
+        DRAWN.store(found.len().min(MAX_BOXES), Ordering::Relaxed);
         let mut lines = Vec::new();
         let mut quads = Vec::new();
+        // The schematic's footprint in yellow and its corner in cyan, so it can be found.
+        let corner = origin.map(f64::from);
+        let far = [
+            corner[0] + f64::from(ext[0]),
+            corner[1] + f64::from(ext[1]),
+            corner[2] + f64::from(ext[2]),
+        ];
+        lines.extend(box_geometry(corner, far, 0xC0FF_D54F, 0).0);
+        let (l, q) = box_geometry(
+            corner.map(|v| v - 0.01),
+            corner.map(|v| v + 1.01),
+            0xFF00_E5FF,
+            0x6000_E5FF,
+        );
+        lines.extend(l);
+        quads.extend(q);
+        lines.push(WorldLine::new(
+            [corner[0] + 0.5, corner[1], corner[2] + 0.5],
+            [corner[0] + 0.5, corner[1] + 40.0, corner[2] + 0.5],
+            0xFF00_E5FF,
+            3.0,
+            WorldDepth::Tested,
+        ));
         for &(_, [x, y, z], kind) in found.iter().take(MAX_BOXES) {
             let (rgb, line_alpha, fill_alpha) = match kind {
                 Some(entry) => (KINDS[entry % KINDS.len()], 0xB0, 0x38),

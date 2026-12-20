@@ -1400,6 +1400,26 @@ impl Game<'_> {
                 return;
             }
         }
+        // Fast place: `.fp` switches it, `.fp 0` to `.fp 4` sets the ticks between placements.
+        if let Some(rest) = message.strip_prefix(".fp") {
+            if rest.is_empty() || rest.starts_with(' ') {
+                use std::sync::atomic::Ordering::Relaxed;
+                let now = crate::game::FAST_PLACE_DELAY.load(Relaxed);
+                let next = match rest.trim().parse::<u32>() {
+                    Ok(n) if n <= 4 => n,
+                    _ if now == 4 => 1,
+                    _ => 4,
+                };
+                crate::game::FAST_PLACE_DELAY.store(next, Relaxed);
+                let text = if next == 4 {
+                    "Fast place: OFF".to_string()
+                } else {
+                    format!("Fast place: ON, jeda {next} tick (hanya di world sendiri)")
+                };
+                self.system_message(Text::literal(text));
+                return;
+            }
+        }
         let toggle = match message.as_str() {
             ".nv" | "/nv" | ".nightvision" => {
                 Some(("Night vision", &crate::game::NIGHT_VISION_TOGGLE, ""))

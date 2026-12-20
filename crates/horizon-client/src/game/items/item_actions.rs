@@ -4,6 +4,15 @@
 use super::*;
 
 impl Game<'_> {
+    /// The ticks between two uses of the held item: vanilla's 4, or what `.fp` set, but only
+    /// on the player's own world (where this game runs the integrated server).
+    pub(crate) fn use_delay_ticks(&self) -> u32 {
+        if self.integrated.is_some() {
+            crate::game::FAST_PLACE_DELAY.load(std::sync::atomic::Ordering::Relaxed)
+        } else {
+            4
+        }
+    }
     /// The hand whose use ended the click, if any.
     pub(super) fn use_item(&mut self) -> Result<Option<Hand>> {
         self.with_player_actor(|game| game.use_item_as_player())

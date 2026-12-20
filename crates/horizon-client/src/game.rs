@@ -392,6 +392,10 @@ pub(crate) static VEIN_MINER: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 pub(crate) static TREE_CAPITATOR: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+/// Fast place (`.fp` in chat): the ticks between block placements on the player's own world.
+/// 4 is vanilla's rightClickDelay.
+pub(crate) static FAST_PLACE_DELAY: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(4);
 /// A guest's right click comes as one packet per hand and part
 /// (`Minecraft.startUseItem`): `ServerGamePacketListenerImpl.handleUseItemOn`
 /// does the block's and `ItemStack.useOn`'s part, `handleUseItem` the
@@ -4953,7 +4957,7 @@ impl Game<'_> {
             && self.sleeping.is_none()
         {
             self.use_with_hand()?;
-            self.use_delay = 4;
+            self.use_delay = self.use_delay_ticks();
         }
         if running {
             horizon_client::spans::time("lan_note_joined", || self.lan_note_joined());

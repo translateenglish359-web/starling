@@ -436,7 +436,7 @@ impl Game<'_> {
                     break;
                 }
                 used = self.use_with_hand();
-                self.use_delay = 4;
+                self.use_delay = self.use_delay_ticks();
                 if used.is_err() {
                     break;
                 }

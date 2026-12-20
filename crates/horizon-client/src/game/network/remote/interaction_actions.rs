@@ -18,7 +18,7 @@ impl Game<'_> {
         if self.remote.as_ref().is_some_and(|r| r.is_destroying) {
             return;
         }
-        self.use_delay = 4;
+        self.use_delay = self.use_delay_ticks();
         // Minecraft.startUseItem: nothing is used while the hands paddle a boat.
         if self.hands_busy() {
             return;

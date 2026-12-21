@@ -381,6 +381,8 @@ enum FallStep {
     /// Hit the ground in this block.
     Landed([i32; 3]),
 }
+/// The Jade box for what is under the crosshair (`.jade` in chat); on from the start.
+pub(crate) static JADE_HUD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 /// The night vision toggle (`.nv` in chat): the world is drawn as under the potion.
 pub(crate) static NIGHT_VISION_TOGGLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);

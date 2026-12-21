@@ -223,6 +223,7 @@ impl Game<'_> {
         self.draw_pvp_hud(batch, &mut corners);
         self.native_render_gui_post(batch, &mut corners);
         // Starling: the old hook, for the mods made for it (native_compat.rs).
+        self.draw_jade(batch);
         self.native_hud(batch, &mut corners);
         self.draw_coordinates(batch);
     }

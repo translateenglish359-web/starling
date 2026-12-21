@@ -1442,6 +1442,7 @@ impl Game<'_> {
             ".nv" | "/nv" | ".nightvision" => {
                 Some(("Night vision", &crate::game::NIGHT_VISION_TOGGLE, ""))
             }
+            ".jade" | "/jade" => Some(("Jade", &crate::game::JADE_HUD, "")),
             ".vm" | "/vm" | ".veinminer" => Some((
                 "Vein miner",
                 &crate::game::VEIN_MINER,

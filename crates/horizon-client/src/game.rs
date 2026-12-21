@@ -5170,7 +5170,7 @@ impl Game<'_> {
         let (w, h) = (batch.width, batch.height);
         let (wi, hi) = (w as i32, h as i32);
         if show_hud {
-            self.draw_coordinates_hud(&mut batch);
+            
         }
         self.ui.room = self.hud_room(w, h, show_hud);
         if show_hud {

@@ -396,6 +396,37 @@ pub(crate) static TREE_CAPITATOR: std::sync::atomic::AtomicBool =
 /// 4 is vanilla's rightClickDelay.
 pub(crate) static FAST_PLACE_DELAY: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(4);
+/// RGB switches, kept on the client: `.rx` (the XP bar and its level number), `.ri` (the
+/// inventory's slot highlight) and `.ro` (the outline of the block you look at); `.rgb` all three.
+pub(crate) static RGB_XP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static RGB_INVENTORY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+pub(crate) static RGB_OUTLINE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+/// A rainbow colour as `[r, g, b]`: the hue turns once every 6 seconds, `shift` (0.0 to 1.0)
+/// moves it along the circle so neighbouring things get different colours.
+pub(crate) fn rgb_cycle(shift: f32) -> [u8; 3] {
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| (d.as_millis() % 6000) as u32);
+    let hue = (ms as f32 / 6000.0 + shift).rem_euclid(1.0) * 6.0;
+    let rising = hue.fract();
+    let falling = 1.0 - rising;
+    let (r, g, b) = match hue as u32 {
+        0 => (1.0, rising, 0.0),
+        1 => (falling, 1.0, 0.0),
+        2 => (0.0, 1.0, rising),
+        3 => (0.0, falling, 1.0),
+        4 => (rising, 0.0, 1.0),
+        _ => (1.0, 0.0, falling),
+    };
+    [r, g, b].map(|c: f32| (c * 255.0).round() as u8)
+}
+/// [`rgb_cycle`] as an opaque ARGB colour (`0xAARRGGBB`), for the HUD's text and the outline.
+pub(crate) fn rgb_cycle_argb(shift: f32) -> u32 {
+    let [r, g, b] = rgb_cycle(shift);
+    0xFF00_0000 | u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)
+}
 /// A guest's right click comes as one packet per hand and part
 /// (`Minecraft.startUseItem`): `ServerGamePacketListenerImpl.handleUseItemOn`
 /// does the block's and `ItemStack.useOn`'s part, `handleUseItem` the
@@ -5324,8 +5355,15 @@ impl Game<'_> {
                 if has_experience && g.player.is_some() {
                     let atlas = &g.gui.atlas;
                     let width = |s: &str| HudBatch::text_width(atlas, s) as i32;
-                    let draws = hud_layout::experience_colored(
-                        g.pack.polytone_colors.xp_bar,
+                    // `.rx`: the level number turns through the rainbow, and the bar's fill is
+                    // drawn here as a rainbow instead of vanilla's green sprite.
+                    let rgb_xp = crate::game::RGB_XP.load(std::sync::atomic::Ordering::Relaxed);
+                    let mut colours = g.pack.polytone_colors.xp_bar;
+                    if rgb_xp {
+                        colours[0] = Some(crate::game::rgb_cycle_argb(0.0));
+                    }
+                    let mut draws = hud_layout::experience_colored(
+                        colours,
                         wi,
                         hi,
                         g.experience.progress,
@@ -5333,7 +5371,27 @@ impl Game<'_> {
                         contextual == ContextualBar::Experience,
                         &width,
                     );
-                    hud_layout::paint(batch, atlas, &draws);
+                    let fill = draws.iter().position(|d| {
+                        matches!(d, hud_layout::GuiDraw::Sprite { sprite, .. }
+                            if &**sprite == "hud/experience_bar_progress")
+                    });
+                    match fill {
+                        Some(at) if rgb_xp => {
+                            draws.remove(at);
+                            // The background first, then the fill, then the number over it.
+                            hud_layout::paint(batch, atlas, &draws[..at]);
+                            let left = (wi / 2 - 91) as f32;
+                            let top = (hi - 32 + 3) as f32;
+                            let filled = ((g.experience.progress * 183.0) as i32).clamp(0, 182);
+                            for column in 0..filled {
+                                let [r, gr, b] = crate::game::rgb_cycle(column as f32 / 182.0);
+                                let x = left + column as f32;
+                                batch.fill(atlas, x, top, 1.0, 5.0, rgba(r, gr, b, 255));
+                            }
+                            hud_layout::paint(batch, atlas, &draws[at..]);
+                        }
+                        _ => hud_layout::paint(batch, atlas, &draws),
+                    }
                 }
                 if contextual == ContextualBar::Locator {
                     let draws = g.locator_bar_draws(wi, hi);

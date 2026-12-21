@@ -232,7 +232,14 @@ impl Game<'_> {
     }
     /// The block outline, hurt overlay and glint colours the renderer draws with.
     pub(in crate::game) fn pvp_render_frame(&self) -> Frame {
-        self.settings.extras.pvp.frame()
+        let mut frame = self.settings.extras.pvp.frame();
+        // `.ro`: the outline of the block you look at turns through the rainbow, solid and a
+        // little thicker than vanilla's (the renderer takes ARGB and a width multiplier).
+        if crate::game::RGB_OUTLINE.load(std::sync::atomic::Ordering::Relaxed) {
+            let width = frame.outline.map_or(2.0, |(_, w)| w.max(2.0));
+            frame.outline = Some((crate::game::rgb_cycle_argb(0.0), width));
+        }
+        frame
     }
     /// The enchantment glint's colour texel, 0 for vanilla's.
     pub(in crate::game) fn pvp_glint_texel(&self) -> u32 {

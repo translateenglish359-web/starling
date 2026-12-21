@@ -285,6 +285,48 @@ impl Game<'_> {
             x >= ox + sx - 1.0 && x < ox + sx + 17.0 && y >= oy + sy - 1.0 && y < oy + sy + 17.0
         })
     }
+    /// `.ri`: the size of the panel to frame (the inventory, the crafting table, a furnace or a
+    /// chest), or none while the switch is off or the screen is another kind.
+    fn rgb_panel_size(&self) -> Option<(f32, f32)> {
+        if !crate::game::RGB_INVENTORY.load(std::sync::atomic::Ordering::Relaxed)
+            || self.native_screen_shown()
+        {
+            return None;
+        }
+        if let Some(rows) = self.chest_rows() {
+            return Some((176.0, 114.0 + rows as f32 * 18.0));
+        }
+        match self.container_kind() {
+            None if self.mount_active() => None,
+            None | Some(BlockEntity::Furnace(_)) => Some((176.0, 166.0)),
+            _ => None,
+        }
+    }
+    /// `.ri`: a 2 pixel rainbow frame just outside the panel at `ox`, `oy` (`w` x `h`); the
+    /// colour runs once round the edge and turns with time.
+    fn draw_rgb_panel_frame(&self, batch: &mut HudBatch, ox: f32, oy: f32, w: f32, h: f32) {
+        let atlas = &self.gui.atlas;
+        let t = 2.0;
+        let (width, height) = (w + 2.0 * t, h + 2.0 * t);
+        let (x0, y0) = (ox - t, oy - t);
+        let perimeter = 2.0 * (width + height);
+        let colour = |along: f32| {
+            let [r, g, b] = crate::game::rgb_cycle(along / perimeter);
+            rgba(r, g, b, 255)
+        };
+        // Top and bottom run across, the sides between them; each pixel its own colour.
+        for i in 0..width as i32 {
+            let i = i as f32;
+            batch.fill(atlas, x0 + i, y0, 1.0, t, colour(i));
+            let back = colour(width + height + (width - i));
+            batch.fill(atlas, x0 + i, y0 + height - t, 1.0, t, back);
+        }
+        for j in 0..(height - 2.0 * t) as i32 {
+            let j = j as f32;
+            batch.fill(atlas, x0 + width - t, y0 + t + j, t, 1.0, colour(width + t + j));
+            batch.fill(atlas, x0, y0 + t + j, t, 1.0, colour(perimeter - t - j));
+        }
+    }
     /// `AbstractContainerScreen.extractSlotHighlightBack` and
     /// `AbstractContainerScreen.extractSlotHighlightFront`: the 24 x 24
     /// `container/slot_highlight_back` sprite behind the slot at `x`, `y` (its
@@ -295,6 +337,13 @@ impl Game<'_> {
         } else {
             "gui/sprites/container/slot_highlight_back"
         };
+        // `.ri`: the highlight turns through the rainbow, each slot a little further along.
+        let tint = if crate::game::RGB_INVENTORY.load(std::sync::atomic::Ordering::Relaxed) {
+            let [r, g, b] = crate::game::rgb_cycle((x + y) / 400.0);
+            horizon_client::hud::rgba(r, g, b, 255)
+        } else {
+            u32::MAX
+        };
         horizon_client::ui::blit_sprite(
             batch,
             &self.gui.atlas,
@@ -303,7 +352,7 @@ impl Game<'_> {
             y - 4.0,
             24.0,
             24.0,
-            u32::MAX,
+            tint,
         );
     }
     /// The highlight of the slot under the cursor, for the screens whose
@@ -579,6 +628,9 @@ impl Game<'_> {
                     }
                 }
             }
+        }
+        if let Some((w, h)) = self.rgb_panel_size() {
+            self.draw_rgb_panel_frame(batch, ox, oy, w, h);
         }
         if self.container.is_none() && self.craft_size != 3 && !self.mount_active() {
             self.draw_inventory_player(batch, ox, oy);

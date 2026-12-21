@@ -1420,7 +1420,25 @@ impl Game<'_> {
                 return;
             }
         }
+        // RGB: `.rx` XP bar, `.ri` inventory, `.ro` block outline, `.rgb` all three at once.
+        if message == ".rgb" || message == "/rgb" {
+            use std::sync::atomic::Ordering::Relaxed;
+            let on = !(crate::game::RGB_XP.load(Relaxed)
+                && crate::game::RGB_INVENTORY.load(Relaxed)
+                && crate::game::RGB_OUTLINE.load(Relaxed));
+            crate::game::RGB_XP.store(on, Relaxed);
+            crate::game::RGB_INVENTORY.store(on, Relaxed);
+            crate::game::RGB_OUTLINE.store(on, Relaxed);
+            let state = if on { "ON" } else { "OFF" };
+            self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
+            return;
+        }
         let toggle = match message.as_str() {
+            ".rx" | "/rx" | ".rgbxp" => Some(("RGB XP", &crate::game::RGB_XP, "")),
+            ".ri" | "/ri" | ".rgbinv" => Some(("RGB inventory", &crate::game::RGB_INVENTORY, "")),
+            ".ro" | "/ro" | ".rgboutline" => {
+                Some(("RGB outline", &crate::game::RGB_OUTLINE, ""))
+            }
             ".nv" | "/nv" | ".nightvision" => {
                 Some(("Night vision", &crate::game::NIGHT_VISION_TOGGLE, ""))
             }

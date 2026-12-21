@@ -8661,14 +8661,14 @@ impl Renderer {
             t.set_detail(self.pass_detail);
             t.begin(&self.device, &self.queue);
         }
-        if self.animated_textures {
-            self.hud.animate(
-                &mut self.uploads,
-                &mut encoder,
-                frame.ticks,
-                &self.animations,
-            );
-        }
+        // The HUD's animated sprites (a pack's hotbar, XP bar, buttons) keep moving even when
+        // the world's Animated Textures setting is off: they are a few small rects, not blocks.
+        self.hud.animate(
+            &mut self.uploads,
+            &mut encoder,
+            frame.ticks,
+            &self.animations,
+        );
         self.update_lightmap(
             &mut encoder,
             &frame.sky,

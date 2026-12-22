@@ -1438,6 +1438,42 @@ impl Game<'_> {
             self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
             return;
         }
+        // Companion: `.bot NAME [SKIN]` summons a player-model friend that follows you. SKIN is
+        // an account name (its skin is fetched), or `namespace:path` for a texture of a resource
+        // pack (`assets/namespace/textures/path.png`). `.bot kill` removes the mannequins nearby.
+        if let Some(rest) = message.strip_prefix(".bot") {
+            if rest.is_empty() || rest.starts_with(' ') {
+                let word = |s: &str| -> String {
+                    s.chars()
+                        .filter(|c| c.is_alphanumeric() || matches!(c, '_' | ':' | '/' | '.'))
+                        .take(48)
+                        .collect()
+                };
+                let mut parts = rest.split_whitespace();
+                let name = word(parts.next().unwrap_or("Teman"));
+                if name == "kill" {
+                    self.run_command("kill @e[type=minecraft:mannequin,distance=..100]");
+                    return;
+                }
+                let name = if name.is_empty() { "Teman".to_string() } else { name };
+                let skin = parts.next().map(word).filter(|s| !s.is_empty());
+                let profile = match skin {
+                    Some(s) if s.contains(':') => format!("{{texture:\"{s}\"}}"),
+                    Some(s) => format!("{{name:\"{s}\"}}"),
+                    None => format!("{{name:\"{name}\"}}"),
+                };
+                horizon_client::mobs::companion::ARMED
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                let command = format!(
+                    "summon minecraft:mannequin ~ ~ ~ {{CustomName:\"{name}\",CustomNameVisible:1b,hide_description:1b,Invulnerable:1b,profile:{profile}}}"
+                );
+                if !self.run_command(&command) {
+                    horizon_client::mobs::companion::ARMED
+                        .store(false, std::sync::atomic::Ordering::Relaxed);
+                }
+                return;
+            }
+        }
         // LiteMiner's shape: `.lmm` goes to the next one (the V key does the same).
         if message == ".lmm" || message == "/lmm" {
             self.liteminer_next_mode();

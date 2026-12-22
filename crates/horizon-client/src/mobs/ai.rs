@@ -2411,7 +2411,7 @@ fn ai_step(m: &mut Mob, w: &MobWorld, level: &mut DamageLevel<'_>, events: &mut 
     // serverAiStep has no goals, so it only falls and is pushed.
     let immobile = (m.species() == Species::Ravager && super::ravager::immobile(m))
         || super::equine::immobile(m)
-        || m.species() == Species::Mannequin;
+        || (m.species() == Species::Mannequin && !super::companion::is_companion(m));
     if matches!(m.species(), Species::Piglin | Species::Hoglin) && m.alive() {
         super::piglin::before_goals(m, w, level.random(), events);
     }

@@ -24,6 +24,7 @@ pub mod cem_anim;
 pub mod combat;
 pub mod control;
 pub mod conversion;
+pub mod companion;
 pub mod copper_golem;
 pub mod creaking;
 pub mod creaking_heart;

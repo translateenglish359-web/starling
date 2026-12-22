@@ -10,6 +10,7 @@ use super::{
     },
 };
 use horizon_core::geometry::{Aabb, Vec3};
+use horizon_core::random::RandomSource;
 use std::sync::{
     Mutex,
     atomic::{AtomicBool, Ordering},

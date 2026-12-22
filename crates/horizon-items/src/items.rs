@@ -192,6 +192,9 @@ pub fn parse_consume_effect(effect: &serde_json::Value) -> Option<ConsumeEffect>
     }
 }
 
+/// How many of a stackable item fit in one slot (vanilla's is 64, or 16 for some).
+pub const STACK_LIMIT: u32 = 1024;
+
 #[derive(Clone, Debug)]
 pub struct ItemInfo {
     pub id: Arc<str>,
@@ -917,7 +920,11 @@ impl Items {
                 id.clone(),
                 ItemInfo {
                     id: id.clone(),
-                    max_stack: c["minecraft:max_stack_size"].as_u64().unwrap_or(64) as u32,
+                    // Stackable items (vanilla 16 or 64) hold `STACK_LIMIT`; single items stay single.
+                    max_stack: match c["minecraft:max_stack_size"].as_u64().unwrap_or(64) as u32 {
+                        0 | 1 => 1,
+                        _ => STACK_LIMIT,
+                    },
                     max_damage: c["minecraft:max_damage"].as_u64().unwrap_or(0) as u32,
                     damage: c["minecraft:damage"].as_i64().unwrap_or(0).max(0) as i32,
                     block: block_for_item.get(name.as_str()).copied(),

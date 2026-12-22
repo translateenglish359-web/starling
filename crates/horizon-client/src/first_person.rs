@@ -364,12 +364,13 @@ pub fn player_arm_pose(left: bool, inverse_height: f32, attack: f32) -> glam::Ma
 /// What the hand holds, for Punchy's swing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PunchyKind {
-    /// An empty hand: a punch.
+    /// An empty hand: punches.
     Fist,
-    /// A sword: a slash across.
+    /// A sword: a three-swing combo.
     Blade,
-    /// An axe, pickaxe, shovel or hoe: a chop from above.
-    Chop,
+    Pickaxe,
+    Axe,
+    Shovel,
     Other,
 }
 
@@ -379,45 +380,226 @@ impl PunchyKind {
             Self::Fist
         } else if item.ends_with("_sword") {
             Self::Blade
-        } else if ["_axe", "_pickaxe", "_shovel", "_hoe"]
-            .iter()
-            .any(|end| item.ends_with(end))
-        {
-            Self::Chop
+        } else if item.ends_with("_pickaxe") || item.ends_with("_hoe") {
+            Self::Pickaxe
+        } else if item.ends_with("_axe") {
+            Self::Axe
+        } else if item.ends_with("_shovel") {
+            Self::Shovel
         } else {
             Self::Other
         }
     }
 }
 
-/// Punchy's hand: a move added to the hand's place (turning about the hand, not the eye). The
-/// `swing` (0 to 1, vanilla's attack progress) is a wind-up back, a fast strike and a slow
-/// follow-through, each eased; `seconds` makes the resting hand breathe.
-pub fn punchy_hand(left: bool, swing: f32, kind: PunchyKind, seconds: f32) -> glam::Mat4 {
-    use glam::{Mat4, Vec3};
-    let f = if left { -1.0 } else { 1.0 };
-    let smooth = |x: f32| {
-        let x = x.clamp(0.0, 1.0);
-        x * x * (3.0 - 2.0 * x)
-    };
-    // The wind-up and the end of the strike as (move, turn in degrees), for the right hand.
-    let ((wind_move, wind_turn), (hit_move, hit_turn)) = match kind {
-        PunchyKind::Fist => (
-            ([0.04, 0.0, 0.16], [6.0, 0.0, 0.0]),
-            ([-0.08, 0.06, -0.42], [-12.0, -8.0, 0.0]),
+/// What the player's body is doing this frame, for Punchy's moves.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PunchyMotion {
+    /// Blocks per second on the ground plane.
+    pub speed: f32,
+    /// Blocks per tick up (down is negative).
+    pub vy: f32,
+    pub sprinting: bool,
+    pub on_ground: bool,
+    pub swimming: bool,
+    /// A block is being dug.
+    pub mining: bool,
+}
+
+/// What Punchy keeps between frames.
+struct PunchyState {
+    last: f64,
+    phase: f32,
+    walk: f32,
+    sprint: f32,
+    air: f32,
+    vy: f32,
+    last_vy: f32,
+    was_ground: bool,
+    land: f32,
+    land_time: f32,
+    combo: u8,
+    combo_time: f64,
+    crit: bool,
+    mining_swing: bool,
+    prev_swing: f32,
+}
+
+impl PunchyState {
+    const fn new() -> Self {
+        Self {
+            last: 0.0,
+            phase: 0.0,
+            walk: 0.0,
+            sprint: 0.0,
+            air: 0.0,
+            vy: 0.0,
+            last_vy: 0.0,
+            was_ground: true,
+            land: 0.0,
+            land_time: 10.0,
+            combo: 0,
+            combo_time: -100.0,
+            crit: false,
+            mining_swing: false,
+            prev_swing: 0.0,
+        }
+    }
+}
+
+static PUNCHY_STATE: std::sync::Mutex<PunchyState> = std::sync::Mutex::new(PunchyState::new());
+
+/// What the hands do this frame, from [`punchy_update`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PunchyFrame {
+    phase: f32,
+    walk: f32,
+    sprint: f32,
+    air: f32,
+    vy: f32,
+    land: f32,
+    land_time: f32,
+    combo: u8,
+    crit: bool,
+    mining: bool,
+    breath: f32,
+}
+
+/// Once a frame: moves Punchy's state on by the time since the last call. `swing` is the main
+/// hand's attack progress (a new swing picks the next of the sword's three cuts), `now` the
+/// time in seconds.
+pub fn punchy_update(m: PunchyMotion, swing: f32, now: f64) -> PunchyFrame {
+    let mut s = PUNCHY_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let dt = ((now - s.last) as f32).clamp(0.001, 0.1);
+    s.last = now;
+    let ease = |rate: f32| 1.0 - (-dt * rate).exp();
+    let grounded = m.on_ground && !m.swimming;
+    let target_walk = if grounded { (m.speed / 4.3).min(1.6) } else { 0.0 };
+    s.walk += (target_walk - s.walk) * ease(8.0);
+    if grounded {
+        s.phase = (s.phase + m.speed * dt * 2.3).rem_euclid(std::f32::consts::TAU);
+    }
+    let target_sprint = if m.sprinting && grounded { 1.0 } else { 0.0 };
+    s.sprint += (target_sprint - s.sprint) * ease(6.0);
+    let target_air = if m.on_ground { 0.0 } else { 1.0 };
+    s.air += (target_air - s.air) * ease(10.0);
+    s.vy += (m.vy - s.vy) * ease(12.0);
+    // A hard landing sets the hands bouncing.
+    if m.on_ground && !s.was_ground && s.last_vy < -0.25 {
+        s.land = (-s.last_vy * 1.4).min(0.6);
+        s.land_time = 0.0;
+    }
+    s.was_ground = m.on_ground;
+    s.last_vy = m.vy;
+    s.land_time += dt;
+    // A swing starts when the progress leaves 0.
+    if swing > 0.0 && s.prev_swing <= 0.0 {
+        s.mining_swing = m.mining;
+        if m.mining || now - s.combo_time > 1.1 {
+            s.combo = 0;
+        } else {
+            s.combo = (s.combo + 1) % 3;
+        }
+        s.combo_time = now;
+        s.crit = !m.mining && !m.on_ground && m.vy < -0.05;
+    }
+    s.prev_swing = swing;
+    PunchyFrame {
+        phase: s.phase,
+        walk: s.walk,
+        sprint: s.sprint,
+        air: s.air,
+        vy: s.vy,
+        land: s.land,
+        land_time: s.land_time,
+        combo: s.combo,
+        crit: s.crit,
+        mining: s.mining_swing,
+        breath: (now % 1000.0) as f32 * 1.6,
+    }
+}
+
+/// The wind-up and the end of the strike, as (move, turn in degrees) pairs for the right hand.
+type PunchyMove = (([f32; 3], [f32; 3]), ([f32; 3], [f32; 3]));
+
+fn punchy_move(kind: PunchyKind, f: &PunchyFrame) -> PunchyMove {
+    if f.mining {
+        return match kind {
+            PunchyKind::Pickaxe => (
+                ([0.03, 0.20, 0.10], [40.0, 0.0, 4.0]),
+                ([-0.04, -0.18, -0.28], [-48.0, 0.0, -6.0]),
+            ),
+            PunchyKind::Axe => (
+                ([0.18, 0.06, 0.06], [10.0, -10.0, 34.0]),
+                ([-0.28, -0.06, -0.26], [-28.0, 14.0, -36.0]),
+            ),
+            PunchyKind::Shovel => (
+                ([0.02, -0.10, 0.12], [-24.0, 0.0, 0.0]),
+                ([-0.02, 0.10, -0.26], [28.0, 0.0, -6.0]),
+            ),
+            _ => (
+                ([0.0, 0.08, 0.08], [14.0, 0.0, 0.0]),
+                ([-0.05, -0.10, -0.24], [-34.0, 0.0, -8.0]),
+            ),
+        };
+    }
+    match kind {
+        PunchyKind::Blade | PunchyKind::Axe if f.crit => (
+            ([0.06, 0.36, 0.18], [68.0, 0.0, 10.0]),
+            ([-0.12, -0.30, -0.42], [-88.0, 8.0, -12.0]),
         ),
-        PunchyKind::Blade => (
-            ([0.08, 0.10, 0.10], [25.0, 0.0, 14.0]),
-            ([-0.30, -0.12, -0.30], [-62.0, 18.0, -38.0]),
+        PunchyKind::Blade | PunchyKind::Axe => match f.combo {
+            0 => (
+                ([0.12, 0.10, 0.10], [22.0, -8.0, 22.0]),
+                ([-0.34, -0.14, -0.30], [-60.0, 22.0, -42.0]),
+            ),
+            1 => (
+                ([-0.22, -0.02, 0.06], [8.0, 10.0, -30.0]),
+                ([0.22, -0.10, -0.30], [-45.0, -18.0, 30.0]),
+            ),
+            _ => (
+                ([0.04, 0.24, 0.14], [50.0, 0.0, 6.0]),
+                ([-0.10, -0.20, -0.40], [-78.0, 6.0, -10.0]),
+            ),
+        },
+        PunchyKind::Fist if f.crit => (
+            ([0.05, 0.10, 0.24], [16.0, 0.0, 0.0]),
+            ([-0.06, 0.0, -0.54], [-18.0, -8.0, 0.0]),
         ),
-        PunchyKind::Chop => (
-            ([0.02, 0.30, 0.12], [50.0, 0.0, 6.0]),
-            ([-0.06, -0.26, -0.30], [-60.0, 0.0, -8.0]),
+        PunchyKind::Fist => match f.combo {
+            0 => (
+                ([0.03, 0.0, 0.16], [6.0, 0.0, 0.0]),
+                ([-0.06, 0.06, -0.44], [-10.0, -6.0, 0.0]),
+            ),
+            1 => (
+                ([0.14, -0.03, 0.12], [8.0, -14.0, 16.0]),
+                ([-0.34, 0.02, -0.34], [-12.0, 22.0, -26.0]),
+            ),
+            _ => (
+                ([0.04, -0.16, 0.14], [-20.0, 0.0, 0.0]),
+                ([-0.06, 0.14, -0.40], [34.0, -4.0, -6.0]),
+            ),
+        },
+        PunchyKind::Pickaxe | PunchyKind::Shovel => (
+            ([0.03, 0.20, 0.10], [40.0, 0.0, 4.0]),
+            ([-0.04, -0.18, -0.28], [-48.0, 0.0, -6.0]),
         ),
         PunchyKind::Other => (
             ([0.0, 0.06, 0.08], [12.0, 0.0, 0.0]),
             ([-0.05, -0.08, -0.22], [-28.0, 0.0, -10.0]),
         ),
+    }
+}
+
+/// Punchy's hand: a move added to the hand's place (turning about the hand, not the eye): the
+/// body's walk, sprint, jump and landing, and the `swing` (0 to 1, vanilla's attack progress) as
+/// a wind-up, a fast strike, a hold and a slow recovery, each eased.
+pub fn punchy_hand(left: bool, swing: f32, kind: PunchyKind, f: &PunchyFrame) -> glam::Mat4 {
+    use glam::{Mat4, Vec3};
+    let side = if left { -1.0 } else { 1.0 };
+    let smooth = |x: f32| {
+        let x = x.clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
     };
     let mix = |a: [f32; 3], b: [f32; 3], k: f32| -> [f32; 3] {
         [
@@ -427,24 +609,49 @@ pub fn punchy_hand(left: bool, swing: f32, kind: PunchyKind, seconds: f32) -> gl
         ]
     };
     let zero = [0.0f32; 3];
-    let (shift, turn) = if swing <= 0.0 {
+    let ((wind_move, wind_turn), (hit_move, hit_turn)) = punchy_move(kind, f);
+    let (mut shift, mut turn) = if swing <= 0.0 {
         (zero, zero)
-    } else if swing < 0.2 {
-        let k = smooth(swing / 0.2);
+    } else if swing < 0.22 {
+        let k = smooth(swing / 0.22);
         (mix(zero, wind_move, k), mix(zero, wind_turn, k))
-    } else if swing < 0.5 {
-        let k = smooth((swing - 0.2) / 0.3);
+    } else if swing < 0.45 {
+        // Speeding up into the hit.
+        let k = ((swing - 0.22) / 0.23).clamp(0.0, 1.0);
+        let k = k * k;
         (mix(wind_move, hit_move, k), mix(wind_turn, hit_turn, k))
+    } else if swing < 0.55 {
+        (hit_move, hit_turn)
     } else {
-        let k = smooth((swing - 0.5) / 0.5);
+        let k = smooth((swing - 0.55) / 0.45);
         (mix(hit_move, zero, k), mix(hit_turn, zero, k))
     };
-    let breath = (seconds * 1.6).sin();
-    let pivot = Vec3::new(f * 0.56, -0.52, -0.72);
-    let body = Mat4::from_translation(Vec3::new(f * shift[0], shift[1] + breath * 0.004, shift[2]))
-        * Mat4::from_rotation_x((turn[0] + breath * 0.4).to_radians())
-        * Mat4::from_rotation_y((f * turn[1]).to_radians())
-        * Mat4::from_rotation_z((f * turn[2]).to_radians());
+    // Walking: a sway side to side and a bob, the hands in step.
+    let sway = f.phase.sin();
+    shift[0] += sway * 0.012 * f.walk;
+    shift[1] += (f.phase * 2.0).sin() * 0.010 * f.walk;
+    turn[2] += sway * 1.2 * f.walk * side;
+    // Sprinting: the hands lean forward and swing against each other.
+    let against = (f.phase + if left { std::f32::consts::PI } else { 0.0 }).sin();
+    shift[1] += 0.03 * f.sprint;
+    shift[2] -= 0.04 * f.sprint;
+    turn[0] += -8.0 * f.sprint + against * 4.0 * f.sprint;
+    // In the air: the hands hang back going up and float when falling.
+    shift[1] += (-f.vy * 0.12).clamp(-0.08, 0.10) * f.air;
+    turn[0] += (-f.vy * 10.0).clamp(-6.0, 6.0) * f.air;
+    // A landing: the hands dip and bounce back.
+    let bounce = f.land * (-(f.land_time * 6.0)).exp() * (f.land_time * 16.0).sin();
+    shift[1] -= bounce * 0.14;
+    turn[0] += bounce * 10.0;
+    // Breathing at rest.
+    let breath = (f.breath).sin();
+    shift[1] += breath * 0.004;
+    turn[0] += breath * 0.4;
+    let pivot = Vec3::new(side * 0.56, -0.52, -0.72);
+    let body = Mat4::from_translation(Vec3::new(side * shift[0], shift[1], shift[2]))
+        * Mat4::from_rotation_x(turn[0].to_radians())
+        * Mat4::from_rotation_y((side * turn[1]).to_radians())
+        * Mat4::from_rotation_z((side * turn[2]).to_radians());
     Mat4::from_translation(pivot) * body * Mat4::from_translation(-pivot)
 }
 

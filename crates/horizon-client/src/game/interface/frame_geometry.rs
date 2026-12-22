@@ -253,6 +253,32 @@ impl Game<'_> {
                     .is_some_and(|s| &*s.item == "minecraft:shield"),
                 Some(Hand::Main) => false,
             };
+        // Punchy: what the body does this frame, once for both hands.
+        let punchy_frame = if crate::game::PUNCHY.load(std::sync::atomic::Ordering::Relaxed) {
+            let motion = self
+                .player
+                .as_ref()
+                .map(|p| {
+                    let (vx, vz) = (f64::from(p.velocity.x), f64::from(p.velocity.z));
+                    horizon_client::first_person::PunchyMotion {
+                        speed: ((vx * vx + vz * vz).sqrt() * 20.0) as f32,
+                        vy: f64::from(p.velocity.y) as f32,
+                        sprinting: p.sprinting,
+                        on_ground: p.ground.on_ground,
+                        swimming: p.swimming || p.fall_flying || p.flying,
+                        mining: self.mining.is_some(),
+                    }
+                })
+                .unwrap_or_default();
+            let seconds = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |d| (d.as_millis() % 1_000_000) as f64 / 1000.0);
+            Some(horizon_client::first_person::punchy_update(
+                motion, attacks[0], seconds,
+            ))
+        } else {
+            None
+        };
         for (i, (hand, item)) in Hand::BOTH.into_iter().zip(items).enumerate() {
             if !shown[i] {
                 continue;
@@ -311,13 +337,10 @@ impl Game<'_> {
             if hand == Hand::Off && legacy_block {
                 continue;
             }
-            // Punchy: its own swing in place of vanilla's (a spear keeps its jab), and a breath.
+            // Punchy: its own swing in place of vanilla's (a spear keeps its jab).
             let punchy_item: &str = item.as_ref().map_or("", |s| &*s.item);
-            let (to_world, attack) = if crate::game::PUNCHY.load(std::sync::atomic::Ordering::Relaxed) {
+            let (to_world, attack) = if let Some(frame) = &punchy_frame {
                 let spear = punchy_item.ends_with("_spear");
-                let seconds = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_or(0.0, |d| (d.as_millis() % 100_000) as f32 / 1000.0);
                 let swing = if spear { 0.0 } else { attack };
                 (
                     to_world
@@ -325,7 +348,7 @@ impl Game<'_> {
                             left,
                             swing,
                             horizon_client::first_person::PunchyKind::of(punchy_item),
-                            seconds,
+                            frame,
                         ),
                     if spear { attack } else { 0.0 },
                 )

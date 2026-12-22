@@ -67,10 +67,20 @@ impl Game<'_> {
         let log = ["_log", "_stem", "_wood", "_hyphae"]
             .iter()
             .any(|end| name.ends_with(end));
-        let limit = if ore && crate::game::VEIN_MINER.load(Relaxed) {
+        // LiteMiner: any other block, except those that hold things or are placed with care.
+        let careful = [
+            "chest", "barrel", "shulker", "furnace", "smoker", "spawner", "beacon", "hopper",
+            "dropper", "dispenser", "_bed", "sign", "banner", "head", "skull", "frame", "door",
+            "anvil", "enchanting", "brewing", "crafting", "lectern", "campfire", "command",
+        ]
+        .iter()
+        .any(|part| name.contains(part));
+        let limit: u32 = if ore && crate::game::VEIN_MINER.load(Relaxed) {
             64
         } else if log && crate::game::TREE_CAPITATOR.load(Relaxed) {
             160
+        } else if crate::game::LITEMINER.load(Relaxed) && !careful {
+            crate::game::LITEMINER_LIMIT.load(Relaxed).clamp(1, 128)
         } else {
             return;
         };

@@ -1433,6 +1433,30 @@ impl Game<'_> {
             self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
             return;
         }
+        // LiteMiner: `.lm` switches it, `.lm 40` sets how many blocks (1 to 128) and turns it on.
+        if let Some(rest) = message.strip_prefix(".lm") {
+            if rest.is_empty() || rest.starts_with(' ') {
+                use std::sync::atomic::Ordering::Relaxed;
+                let on = match rest.trim().parse::<u32>() {
+                    Ok(n) => {
+                        crate::game::LITEMINER_LIMIT.store(n.clamp(1, 128), Relaxed);
+                        true
+                    }
+                    Err(_) => !crate::game::LITEMINER.load(Relaxed),
+                };
+                crate::game::LITEMINER.store(on, Relaxed);
+                let text = if on {
+                    format!(
+                        "LiteMiner: ON, maksimal {} blok (hanya di world sendiri, survival)",
+                        crate::game::LITEMINER_LIMIT.load(Relaxed)
+                    )
+                } else {
+                    "LiteMiner: OFF".to_string()
+                };
+                self.system_message(Text::literal(text));
+                return;
+            }
+        }
         let toggle = match message.as_str() {
             ".rx" | "/rx" | ".rgbxp" => Some(("RGB XP", &crate::game::RGB_XP, "")),
             ".ri" | "/ri" | ".rgbinv" => Some(("RGB inventory", &crate::game::RGB_INVENTORY, "")),

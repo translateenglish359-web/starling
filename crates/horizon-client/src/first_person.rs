@@ -361,6 +361,93 @@ pub fn player_arm_pose(left: bool, inverse_height: f32, attack: f32) -> glam::Ma
         * Mat4::from_translation(Vec3::new(f * 5.6, 0.0, 0.0))
 }
 
+/// What the hand holds, for Punchy's swing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PunchyKind {
+    /// An empty hand: a punch.
+    Fist,
+    /// A sword: a slash across.
+    Blade,
+    /// An axe, pickaxe, shovel or hoe: a chop from above.
+    Chop,
+    Other,
+}
+
+impl PunchyKind {
+    pub fn of(item: &str) -> Self {
+        if item.is_empty() {
+            Self::Fist
+        } else if item.ends_with("_sword") {
+            Self::Blade
+        } else if ["_axe", "_pickaxe", "_shovel", "_hoe"]
+            .iter()
+            .any(|end| item.ends_with(end))
+        {
+            Self::Chop
+        } else {
+            Self::Other
+        }
+    }
+}
+
+/// Punchy's hand: a move added to the hand's place (turning about the hand, not the eye). The
+/// `swing` (0 to 1, vanilla's attack progress) is a wind-up back, a fast strike and a slow
+/// follow-through, each eased; `seconds` makes the resting hand breathe.
+pub fn punchy_hand(left: bool, swing: f32, kind: PunchyKind, seconds: f32) -> glam::Mat4 {
+    use glam::{Mat4, Vec3};
+    let f = if left { -1.0 } else { 1.0 };
+    let smooth = |x: f32| {
+        let x = x.clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    };
+    // The wind-up and the end of the strike as (move, turn in degrees), for the right hand.
+    let ((wind_move, wind_turn), (hit_move, hit_turn)) = match kind {
+        PunchyKind::Fist => (
+            ([0.04, 0.0, 0.16], [6.0, 0.0, 0.0]),
+            ([-0.08, 0.06, -0.42], [-12.0, -8.0, 0.0]),
+        ),
+        PunchyKind::Blade => (
+            ([0.08, 0.10, 0.10], [25.0, 0.0, 14.0]),
+            ([-0.30, -0.12, -0.30], [-62.0, 18.0, -38.0]),
+        ),
+        PunchyKind::Chop => (
+            ([0.02, 0.30, 0.12], [50.0, 0.0, 6.0]),
+            ([-0.06, -0.26, -0.30], [-60.0, 0.0, -8.0]),
+        ),
+        PunchyKind::Other => (
+            ([0.0, 0.06, 0.08], [12.0, 0.0, 0.0]),
+            ([-0.05, -0.08, -0.22], [-28.0, 0.0, -10.0]),
+        ),
+    };
+    let mix = |a: [f32; 3], b: [f32; 3], k: f32| -> [f32; 3] {
+        [
+            a[0] + (b[0] - a[0]) * k,
+            a[1] + (b[1] - a[1]) * k,
+            a[2] + (b[2] - a[2]) * k,
+        ]
+    };
+    let zero = [0.0f32; 3];
+    let (shift, turn) = if swing <= 0.0 {
+        (zero, zero)
+    } else if swing < 0.2 {
+        let k = smooth(swing / 0.2);
+        (mix(zero, wind_move, k), mix(zero, wind_turn, k))
+    } else if swing < 0.5 {
+        let k = smooth((swing - 0.2) / 0.3);
+        (mix(wind_move, hit_move, k), mix(wind_turn, hit_turn, k))
+    } else {
+        let k = smooth((swing - 0.5) / 0.5);
+        (mix(hit_move, zero, k), mix(hit_turn, zero, k))
+    };
+    let breath = (seconds * 1.6).sin();
+    let pivot = Vec3::new(f * 0.56, -0.52, -0.72);
+    let body = Mat4::from_translation(Vec3::new(f * shift[0], shift[1] + breath * 0.004, shift[2]))
+        * Mat4::from_rotation_x((turn[0] + breath * 0.4).to_radians())
+        * Mat4::from_rotation_y((f * turn[1]).to_radians())
+        * Mat4::from_rotation_z((f * turn[2]).to_radians());
+    Mat4::from_translation(pivot) * body * Mat4::from_translation(-pivot)
+}
+
 /// `renderTwoHandedMap` up to its arms: the swing, the tilt from the view
 /// pitch (`calculateMapTilt`) and the turn towards the player.
 pub fn two_handed_map_base(pitch: f32, inverse_height: f32, attack: f32) -> glam::Mat4 {

@@ -311,6 +311,27 @@ impl Game<'_> {
             if hand == Hand::Off && legacy_block {
                 continue;
             }
+            // Punchy: its own swing in place of vanilla's (a spear keeps its jab), and a breath.
+            let punchy_item: &str = item.as_ref().map_or("", |s| &*s.item);
+            let (to_world, attack) = if crate::game::PUNCHY.load(std::sync::atomic::Ordering::Relaxed) {
+                let spear = punchy_item.ends_with("_spear");
+                let seconds = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |d| (d.as_millis() % 100_000) as f32 / 1000.0);
+                let swing = if spear { 0.0 } else { attack };
+                (
+                    to_world
+                        * horizon_client::first_person::punchy_hand(
+                            left,
+                            swing,
+                            horizon_client::first_person::PunchyKind::of(punchy_item),
+                            seconds,
+                        ),
+                    if spear { attack } else { 0.0 },
+                )
+            } else {
+                (to_world, attack)
+            };
             let Some(stack) = item else {
                 // renderArmWithItem: only the main hand's empty arm shows,
                 // on the main arm (the left one with the main hand set to

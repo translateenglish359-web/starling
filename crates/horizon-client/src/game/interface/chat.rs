@@ -1468,6 +1468,11 @@ impl Game<'_> {
             ".ro" | "/ro" | ".rgboutline" => {
                 Some(("RGB outline", &crate::game::RGB_OUTLINE, ""))
             }
+            ".pu" | "/pu" | ".punchy" => Some((
+                "Punchy (animasi tangan)",
+                &crate::game::PUNCHY,
+                "",
+            )),
             ".nv" | "/nv" | ".nightvision" => {
                 Some(("Night vision", &crate::game::NIGHT_VISION_TOGGLE, ""))
             }

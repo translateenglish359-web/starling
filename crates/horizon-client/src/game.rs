@@ -394,6 +394,9 @@ pub(crate) static VEIN_MINER: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 pub(crate) static TREE_CAPITATOR: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+/// Punchy (`.pu` in chat): the hand swings with a wind-up, a strike and a follow-through, and
+/// breathes while it rests. On the client only; on from the start.
+pub(crate) static PUNCHY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 /// LiteMiner (`.lm` in chat): any block breaks together with the same blocks joined to it, up to
 /// `LITEMINER_LIMIT` (`.lm 40` sets it). On the player's own world, survival.
 pub(crate) static LITEMINER: std::sync::atomic::AtomicBool =

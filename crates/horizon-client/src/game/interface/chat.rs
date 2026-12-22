@@ -1393,6 +1393,11 @@ impl Game<'_> {
         }
         // Night vision, vein miner and tree capitator on and off, kept on the client (never
         // sent to a server). The last two only act on the player's own world.
+        // The armor durability column: `.armor` switches it, `.armor dx dy` moves it.
+        if message == ".armor" || message.starts_with(".armor ") {
+            self.armor_hud_command(message[".armor".len()..].trim());
+            return;
+        }
         // The building guide: `.sch list`, `.sch load name`, `.sch here`, ...
         if let Some(rest) = message.strip_prefix(".sch") {
             if rest.is_empty() || rest.starts_with(' ') {

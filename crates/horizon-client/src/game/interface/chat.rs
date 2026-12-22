@@ -1452,7 +1452,7 @@ impl Game<'_> {
                 let mut parts = rest.split_whitespace();
                 let name = word(parts.next().unwrap_or("Teman"));
                 if name == "kill" {
-                    self.run_command("kill @e[type=minecraft:mannequin,distance=..100]");
+                    self.as_console(|g| g.run_command("kill @e[type=minecraft:mannequin,distance=..100]"));
                     return;
                 }
                 let name = if name.is_empty() { "Teman".to_string() } else { name };
@@ -1467,7 +1467,8 @@ impl Game<'_> {
                 let command = format!(
                     "summon minecraft:mannequin ~ ~ ~ {{CustomName:\"{name}\",CustomNameVisible:1b,hide_description:1b,Invulnerable:1b,profile:{profile}}}"
                 );
-                if !self.run_command(&command) {
+                // Allow Commands may be off in this world: run the spawn as the console.
+                if !self.as_console(|g| g.run_command(&command)) {
                     horizon_client::mobs::companion::ARMED
                         .store(false, std::sync::atomic::Ordering::Relaxed);
                 }

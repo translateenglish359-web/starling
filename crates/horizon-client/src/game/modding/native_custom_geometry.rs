@@ -88,6 +88,7 @@ impl Game<'_> {
         draw.begin_stage(*last);
         self.native_submit_custom_geometry(&view, draw);
         self.draw_schematic(draw);
+        self.draw_liteminer(draw);
         self.follow_debug_selection();
         for id in &self.debug_renderers {
             self.native_debug_renderer_draw(id, &view, draw);

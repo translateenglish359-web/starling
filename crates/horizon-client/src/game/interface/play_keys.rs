@@ -185,6 +185,13 @@ impl Game<'_> {
                 let slot = (key as u32).wrapping_sub(KeyCode::Digit1 as u32) as usize;
                 self.close_emote_wheel(Some(slot));
             }
+            // LiteMiner's shape (Horizon's own key): V, only while `.lm` is on.
+            KeyCode::KeyV
+                if self.screen == Screen::Playing
+                    && crate::game::LITEMINER.load(std::sync::atomic::Ordering::Relaxed) =>
+            {
+                self.liteminer_next_mode()
+            }
             // key.quickActions: only open if a datapack provides dialog actions.
             KeyCode::KeyG if self.screen == Screen::Playing => {
                 if self.has_quick_actions() {

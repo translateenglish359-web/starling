@@ -3,6 +3,22 @@ use super::*;
 use horizon_client::hud::{HudBatch, rgba};
 
 impl Game<'_> {
+    /// LiteMiner's count under the crosshair: how many blocks the one you look at takes along.
+    pub(crate) fn draw_liteminer_count(&self, batch: &mut HudBatch) {
+        let n = crate::game::LITEMINER_PREVIEW.load(std::sync::atomic::Ordering::Relaxed);
+        if n < 2 || self.screen != Screen::Playing {
+            return;
+        }
+        let text = format!("{n} Blocks");
+        let atlas = &self.gui.atlas;
+        let at = ((batch.width / 2.0) + 12.0).round();
+        let top = ((batch.height / 2.0) + 6.0).round();
+        batch.text(atlas, &text, at, top, rgba(85, 255, 255, 255), true);
+        let mode = crate::game::LITEMINER_MODE.load(std::sync::atomic::Ordering::Relaxed) as usize;
+        let name = crate::game::LITEMINER_MODES[mode.min(3)];
+        batch.text(atlas, name, at, top + 10.0, rgba(255, 255, 255, 255), true);
+    }
+
     /// Gold labels and white numbers, centred above the status bars (hidden with F1 like the
     /// rest of the HUD, by the caller).
     pub(crate) fn draw_coordinates(&self, batch: &mut HudBatch) {

@@ -494,3 +494,217 @@ impl Game<'_> {
         let _ = draw.quads(&quads);
     }
 }
+
+/// The blocks LiteMiner would break with the one in the crosshair, found again every few frames.
+static LITEMINER_CACHE: Mutex<Option<([i32; 3], u32, Vec<[i32; 3]>)>> = Mutex::new(None);
+static LITEMINER_FRAME: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+impl Game<'_> {
+    /// The preview of LiteMiner (`.lm`), vein miner (`.vm`) and tree capitator (`.tc`): an outline
+    /// round every block the next break takes along, the block you aim at first.
+    pub(crate) fn draw_liteminer(&self, draw: &mut horizon_client::world_geometry::WorldGeometry) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let clear = || {
+            crate::game::LITEMINER_PREVIEW.store(0, Relaxed);
+        };
+        if self.creative
+            || !(crate::game::LITEMINER.load(Relaxed)
+                || crate::game::VEIN_MINER.load(Relaxed)
+                || crate::game::TREE_CAPITATOR.load(Relaxed))
+        {
+            clear();
+            return;
+        }
+        let Some(hit) = self.pick() else {
+            clear();
+            return;
+        };
+        let frame = LITEMINER_FRAME.fetch_add(1, Relaxed);
+        let mut cache = LITEMINER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        let fresh = cache
+            .as_ref()
+            .is_some_and(|(pos, stamp, _)| *pos == hit.pos && frame.wrapping_sub(*stamp) < 10);
+        if !fresh {
+            let found = self.liteminer_find(hit.pos);
+            *cache = Some((hit.pos, frame, found));
+        }
+        let boxes = cache.as_ref().map(|c| c.2.clone()).unwrap_or_default();
+        drop(cache);
+        crate::game::LITEMINER_PREVIEW.store(boxes.len() as u32, Relaxed);
+        if boxes.len() < 2 {
+            return;
+        }
+        let mut lines = Vec::new();
+        let mut quads = Vec::new();
+        for (i, &[x, y, z]) in boxes.iter().take(200).enumerate() {
+            let (line, fill) = if i == 0 {
+                (0xFFFF_FFFFu32, 0x2000_E5FFu32)
+            } else {
+                (0xD055_FFFF, 0x2855_FFFF)
+            };
+            let e = 0.004;
+            let (l, q) = box_geometry(
+                [f64::from(x) - e, f64::from(y) - e, f64::from(z) - e],
+                [f64::from(x + 1) + e, f64::from(y + 1) + e, f64::from(z + 1) + e],
+                line,
+                fill,
+            );
+            lines.extend(l);
+            quads.extend(q);
+        }
+        let _ = draw.lines(&lines);
+        let _ = draw.quads(&quads);
+    }
+
+    /// The aimed block and the ones the same rules as `break_connected` would break with it.
+    fn liteminer_find(&self, origin: [i32; 3]) -> Vec<[i32; 3]> {
+        use std::sync::atomic::Ordering::Relaxed;
+        let facts = self.res.facts();
+        let state = self.world.block(origin[0], origin[1], origin[2]);
+        if facts.is_air(state) {
+            return Vec::new();
+        }
+        let name: &str = &facts.get(state).name;
+        let ore = name.ends_with("_ore") || name == "minecraft:ancient_debris";
+        let log = ["_log", "_stem", "_wood", "_hyphae"]
+            .iter()
+            .any(|end| name.ends_with(end));
+        let careful = [
+            "chest", "barrel", "shulker", "furnace", "smoker", "spawner", "beacon", "hopper",
+            "dropper", "dispenser", "_bed", "sign", "banner", "head", "skull", "frame", "door",
+            "anvil", "enchanting", "brewing", "crafting", "lectern", "campfire", "command",
+        ]
+        .iter()
+        .any(|part| name.contains(part));
+        let limit: usize = if ore && crate::game::VEIN_MINER.load(Relaxed) {
+            64
+        } else if log && crate::game::TREE_CAPITATOR.load(Relaxed) {
+            160
+        } else if crate::game::LITEMINER.load(Relaxed) && !careful {
+            crate::game::LITEMINER_LIMIT.load(Relaxed).clamp(1, 128) as usize
+        } else {
+            return Vec::new();
+        };
+        let include_leaves = log && crate::game::TREE_CAPITATOR.load(Relaxed);
+        let mode = crate::game::LITEMINER_MODE.load(Relaxed);
+        if mode != 0
+            && crate::game::LITEMINER.load(Relaxed)
+            && !(ore && crate::game::VEIN_MINER.load(Relaxed))
+            && !(log && crate::game::TREE_CAPITATOR.load(Relaxed))
+        {
+            return self.liteminer_shape(origin, mode, limit);
+        }
+        let family = |n: &str| -> String {
+            match n.strip_prefix("minecraft:deepslate_") {
+                Some(rest) if rest.ends_with("_ore") => format!("minecraft:{rest}"),
+                _ => n.to_string(),
+            }
+        };
+        let want = family(name);
+        let mut seen = std::collections::HashSet::new();
+        seen.insert(origin);
+        let mut queue = std::collections::VecDeque::new();
+        queue.push_back(origin);
+        let mut out = vec![origin];
+        'search: while let Some(at) = queue.pop_front() {
+            for dx in -1..=1 {
+                for dy in -1..=1 {
+                    for dz in -1..=1 {
+                        let next = [at[0] + dx, at[1] + dy, at[2] + dz];
+                        if !seen.insert(next) {
+                            continue;
+                        }
+                        let state = self.world.block(next[0], next[1], next[2]);
+                        let kind: &str = &facts.get(state).name;
+                        let same = kind == want || family(kind) == want;
+                        let leaf = include_leaves && kind.ends_with("_leaves");
+                        if !same && !leaf {
+                            continue;
+                        }
+                        queue.push_back(next);
+                        if out.len() > limit {
+                            break 'search;
+                        }
+                        out.push(next);
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+impl Game<'_> {
+    /// The next LiteMiner shape: shapeless, tunnel, staircase down, staircase up.
+    pub(crate) fn liteminer_next_mode(&mut self) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let next = (crate::game::LITEMINER_MODE.load(Relaxed) + 1)
+            % crate::game::LITEMINER_MODES.len() as u32;
+        crate::game::LITEMINER_MODE.store(next, Relaxed);
+        let text = horizon_client::text::Text::literal(format!(
+            "LiteMiner: {}",
+            crate::game::LITEMINER_MODES[next as usize]
+        ));
+        self.titles.set_overlay(text, false);
+    }
+
+    /// The cells of a tunnel (a line along where you look) or a staircase (two high, going down
+    /// or up the way you face), `origin` first; air, unbreakable and careful blocks left out.
+    pub(crate) fn liteminer_shape(&self, origin: [i32; 3], mode: u32, limit: usize) -> Vec<[i32; 3]> {
+        let Some((_, d)) = self.aim() else {
+            return vec![origin];
+        };
+        let axis = (0..3)
+            .max_by(|&a, &b| d[a].abs().total_cmp(&d[b].abs()))
+            .unwrap_or(0);
+        let sign = if d[axis] < 0.0 { -1 } else { 1 };
+        let horizontal = if d[0].abs() >= d[2].abs() {
+            [if d[0] < 0.0 { -1 } else { 1 }, 0, 0]
+        } else {
+            [0, 0, if d[2] < 0.0 { -1 } else { 1 }]
+        };
+        let mut cells: Vec<[i32; 3]> = Vec::new();
+        if mode == 1 {
+            for k in 0..limit as i32 {
+                let mut at = origin;
+                at[axis] += sign * k;
+                cells.push(at);
+            }
+        } else {
+            let rise = if mode == 3 { 1 } else { -1 };
+            for k in 0..(limit as i32 / 2).max(1) {
+                let base = [
+                    origin[0] + horizontal[0] * k,
+                    origin[1] + rise * k,
+                    origin[2] + horizontal[2] * k,
+                ];
+                cells.push(base);
+                cells.push([base[0], base[1] + 1, base[2]]);
+            }
+        }
+        let facts = self.res.facts();
+        cells
+            .into_iter()
+            .filter(|&p| {
+                if p == origin {
+                    return true;
+                }
+                let state = self.world.block(p[0], p[1], p[2]);
+                if facts.is_air(state) {
+                    return false;
+                }
+                let info = facts.get(state);
+                let name: &str = &info.name;
+                info.hardness != -1.0
+                    && ![
+                        "chest", "barrel", "shulker", "furnace", "smoker", "spawner", "beacon",
+                        "hopper", "dropper", "dispenser", "_bed", "sign", "banner", "head",
+                        "skull", "frame", "door", "anvil", "enchanting", "brewing", "crafting",
+                        "lectern", "campfire", "command",
+                    ]
+                    .iter()
+                    .any(|part| name.contains(part))
+            })
+            .collect()
+    }
+}

@@ -84,6 +84,28 @@ impl Game<'_> {
         } else {
             return;
         };
+        // LiteMiner's tunnel and staircase shapes break a fixed set of cells, not a joined vein.
+        let lite = crate::game::LITEMINER.load(Relaxed)
+            && !careful
+            && !(ore && crate::game::VEIN_MINER.load(Relaxed))
+            && !(log && crate::game::TREE_CAPITATOR.load(Relaxed));
+        let mode = crate::game::LITEMINER_MODE.load(Relaxed);
+        if lite && mode != 0 {
+            let had_tool = self.held().is_some();
+            BUSY.with(|b| b.set(true));
+            for pos in self
+                .liteminer_shape(origin, mode, limit as usize)
+                .into_iter()
+                .skip(1)
+            {
+                if had_tool && self.held().is_none() {
+                    break;
+                }
+                let _ = self.with_player_actor(|game| game.break_block_as_player(pos));
+            }
+            BUSY.with(|b| b.set(false));
+            return;
+        }
         // Deepslate ores count as the same ore as the stone ones.
         let family = |n: &str| match n.strip_prefix("minecraft:deepslate_") {
             Some(rest) if rest.ends_with("_ore") => format!("minecraft:{rest}"),

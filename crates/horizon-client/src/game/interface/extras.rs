@@ -226,6 +226,7 @@ impl Game<'_> {
         self.draw_jade(batch);
         self.native_hud(batch, &mut corners);
         self.draw_coordinates(batch);
+        self.draw_liteminer_count(batch);
     }
     /// The height the status effect icons take at the top right
     /// (`Hud.extractEffects`: beneficial at y 1, harmful at y 26).

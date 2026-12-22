@@ -400,6 +400,14 @@ pub(crate) static LITEMINER: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 pub(crate) static LITEMINER_LIMIT: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(24);
+/// How many blocks the block you look at would take with it (the preview's count; 0 = none).
+/// LiteMiner's shape (`.lmm` in chat, or the V key): 0 shapeless, 1 tunnel, 2 and 3 staircases.
+pub(crate) static LITEMINER_MODE: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(0);
+pub(crate) const LITEMINER_MODES: [&str; 4] =
+    ["Shapeless", "Tunnel", "Staircase Down", "Staircase Up"];
+pub(crate) static LITEMINER_PREVIEW: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(0);
 /// Fast place (`.fp` in chat): the ticks between block placements on the player's own world.
 /// 4 is vanilla's rightClickDelay.
 pub(crate) static FAST_PLACE_DELAY: std::sync::atomic::AtomicU32 =

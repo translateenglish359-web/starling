@@ -1433,6 +1433,11 @@ impl Game<'_> {
             self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
             return;
         }
+        // LiteMiner's shape: `.lmm` goes to the next one (the V key does the same).
+        if message == ".lmm" || message == "/lmm" {
+            self.liteminer_next_mode();
+            return;
+        }
         // LiteMiner: `.lm` switches it, `.lm 40` sets how many blocks (1 to 128) and turns it on.
         if let Some(rest) = message.strip_prefix(".lm") {
             if rest.is_empty() || rest.starts_with(' ') {

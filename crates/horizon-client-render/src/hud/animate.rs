@@ -19,15 +19,26 @@ impl super::HudRenderer {
             // list, blended into the next one by the sub-frame's thousandths
             // when the sprite interpolates; or what a Polytone `mode` picks.
             let blend = animation.blend_with(tick, inputs);
-            // No blending between frames: a sprite changes only when its frame does (about ten
-            // times a second), instead of being resampled and uploaded on every drawn frame,
-            // which a phone's CPU and GPU feel as stutter.
-            let state = (blend.frame, blend.frame, 0);
+            let state = (blend.frame, blend.next, blend.millis);
             if state == *previous {
                 continue;
             }
             let (w, h) = rect.texels((texture.width(), texture.height()));
-            let pixels = animation.resized_pixels(blend.frame, w, h);
+            let pixels = if blend.millis == 0 {
+                animation.resized_pixels(blend.frame, w, h)
+            } else {
+                let current = animation.resized_pixels(blend.frame, w, h);
+                let next = animation.resized_pixels(blend.next, w, h);
+                let millis = blend.millis;
+                current
+                    .iter()
+                    .zip(next)
+                    .map(|(&a, b)| {
+                        ((u32::from(a) * (1000 - millis) + u32::from(b) * millis + 500) / 1000)
+                            as u8
+                    })
+                    .collect()
+            };
             uploads.texture(
                 encoder,
                 wgpu::TexelCopyTextureInfo {

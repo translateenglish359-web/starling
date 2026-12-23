@@ -1451,8 +1451,28 @@ impl Game<'_> {
                 };
                 let mut parts = rest.split_whitespace();
                 let name = word(parts.next().unwrap_or("Teman"));
-                if name == "kill" {
-                    self.as_console(|g| g.run_command("kill @e[type=minecraft:mannequin,distance=..100]"));
+                // `.bot hapus NAMA` removes the companion of that name, `.bot hapus` all of them.
+                if name.eq_ignore_ascii_case("hapus") || name.eq_ignore_ascii_case("kill") {
+                    let target = parts.next().map(word).filter(|s| !s.is_empty());
+                    let selector = match &target {
+                        Some(n) => format!("@e[type=minecraft:mannequin,name=\"{n}\",distance=..200]"),
+                        None => "@e[type=minecraft:mannequin,distance=..200]".to_string(),
+                    };
+                    if !self.as_console(|g| g.run_command(&format!("kill {selector}"))) {
+                        self.system_message(Text::literal("Bot tidak ditemukan (dekat kamu)."));
+                    }
+                    return;
+                }
+                if name.eq_ignore_ascii_case("info") {
+                    use horizon_client::mobs::companion as c;
+                    use std::sync::atomic::Ordering::Relaxed;
+                    self.system_message(Text::literal(format!(
+                        "Bot: {} | tick {} | perintah jalan {} | jarak {:.1} blok",
+                        c::count(),
+                        c::TICKS.load(Relaxed),
+                        c::MOVES.load(Relaxed),
+                        c::DIST10.load(Relaxed) as f32 / 10.0
+                    )));
                     return;
                 }
                 let name = if name.is_empty() { "Teman".to_string() } else { name };

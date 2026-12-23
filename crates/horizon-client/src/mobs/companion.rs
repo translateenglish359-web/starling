@@ -1,19 +1,16 @@
 //! A companion: a mannequin (the player model, with its own name and skin) that follows the
 //! nearest player the way a pet would, and wanders and looks about while you stand still.
 //!
-//! `.bot` in chat arms the next mannequin that ticks; it is then a companion and gets these
-//! goals. A mannequin from a datapack or `/summon` stays the still statue it is.
+//! `.bot` in chat arms the next mannequin that ticks; it is then a companion and walks to you. A mannequin from a datapack or `/summon` stays the still statue it is.
 use super::{
     Mob, MobWorld, Species,
-    goals::{
-        Cx, Float, Goal, LOOK, LookAtPlayer, MOVE, RandomLookAround, Stroll, goal_clone, reduced,
-    },
+    goals::{Float, LookAtPlayer, RandomLookAround},
 };
 use horizon_core::geometry::{Aabb, Vec3};
 use horizon_core::random::RandomSource;
 use std::sync::{
     Mutex,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicU32, Ordering},
 };
 
 /// The next mannequin to tick becomes a companion (set by `.bot`).
@@ -41,67 +38,50 @@ pub fn is_companion(m: &mut Mob) -> bool {
 }
 
 fn register(m: &mut Mob) {
+    // The walking is `drive`; the goals only keep it afloat and looking about.
+    m.ai.goals.clear();
     let g = &mut m.ai.goals;
     g.add(1, Float);
-    g.add(5, FollowPlayer { recalc: 0 });
-    g.add(8, Stroll::avoiding_water(0.6));
     g.add(10, LookAtPlayer::new(8.0));
     g.add(10, RandomLookAround::default());
 }
 
-/// How far the nearest player is, squared.
-fn distance_sqr(m: &Mob, w: &MobWorld) -> Option<f64> {
-    w.selected_player().map(|p| m.distance_sqr(p.position))
+/// Ticks seen, walking orders given and the last distance (tenths of a block), for `.bot info`.
+pub static TICKS: AtomicU32 = AtomicU32::new(0);
+pub static MOVES: AtomicU32 = AtomicU32::new(0);
+pub static DIST10: AtomicU32 = AtomicU32::new(0);
+
+/// How many companions this session.
+pub fn count() -> usize {
+    IDS.lock().unwrap_or_else(|e| e.into_inner()).len()
 }
 
-/// Walks to the player when more than five blocks away, until two and a half; a long way off, it
-/// appears beside the player.
-#[derive(Clone, Debug)]
-struct FollowPlayer {
-    recalc: i32,
-}
-impl Goal for FollowPlayer {
-    goal_clone!();
-    fn flags(&self) -> u8 {
-        MOVE | LOOK
+/// Called each tick for every mannequin. A companion walks straight to the nearest player when
+/// more than four blocks away (a run past eight), and appears beside them a long way off.
+pub fn drive(m: &mut Mob, w: &MobWorld) {
+    if m.species() != Species::Mannequin || !m.alive() {
+        return;
     }
-    fn can_use(&mut self, m: &mut Mob, cx: &mut Cx) -> bool {
-        distance_sqr(m, cx.w).is_some_and(|d| d >= 25.0)
+    if !IDS.lock().unwrap_or_else(|e| e.into_inner()).contains(&m.id) {
+        return;
     }
-    fn can_continue(&mut self, m: &mut Mob, cx: &mut Cx) -> bool {
-        !m.ai.nav.is_done() && distance_sqr(m, cx.w).is_some_and(|d| d > 6.25)
+    TICKS.fetch_add(1, Ordering::Relaxed);
+    let Some(p) = w.selected_player() else {
+        return;
+    };
+    let (at, eye) = (p.position, p.eye[1]);
+    let far = m.distance_sqr(at);
+    DIST10.store((far.sqrt() * 10.0) as u32, Ordering::Relaxed);
+    if far >= 400.0 {
+        teleport_near(m, w, at);
+        return;
     }
-    fn start(&mut self, _: &mut Mob, _: &mut Cx) {
-        self.recalc = 0;
-    }
-    fn stop(&mut self, m: &mut Mob, _: &mut Cx) {
-        m.nav_stop();
-    }
-    fn every_tick(&self) -> bool {
-        true
-    }
-    fn tick(&mut self, m: &mut Mob, cx: &mut Cx) {
-        let Some(p) = cx.w.selected_player() else {
-            return;
-        };
-        let (at, eye) = (p.position, p.eye[1]);
-        let far = m.distance_sqr(at);
-        if far < 400.0 {
-            let max = m.max_head_x_rot();
-            m.look_at_speed([at.x, eye, at.z], 10.0, max);
-        }
-        self.recalc -= 1;
-        if self.recalc <= 0 {
-            self.recalc = reduced(10);
-            if far >= 400.0 {
-                teleport_near(m, cx.w, at);
-            } else {
-                // A walking pace of about 0.22 (a run past eight blocks), whatever the base is.
-                let want = if far > 64.0 { 0.30 } else { 0.22 };
-                let speed = want / m.movement_speed().max(0.01);
-                m.nav_move_to_entity(cx.w, [at.x, at.y, at.z], 0, speed);
-            }
-        }
+    if far > 16.0 {
+        let max = m.max_head_x_rot();
+        m.look_at_speed([at.x, eye, at.z], 10.0, max);
+        let speed = if far > 64.0 { 1.3 } else { 1.0 };
+        m.ai.mov.set_wanted(at.x, at.y, at.z, speed);
+        MOVES.fetch_add(1, Ordering::Relaxed);
     }
 }
 

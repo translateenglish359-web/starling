@@ -2415,6 +2415,9 @@ fn ai_step(m: &mut Mob, w: &MobWorld, level: &mut DamageLevel<'_>, events: &mut 
     if matches!(m.species(), Species::Piglin | Species::Hoglin) && m.alive() {
         super::piglin::before_goals(m, w, level.random(), events);
     }
+    if m.species() == Species::Mannequin {
+        super::companion::drive(m, w);
+    }
     if m.alive() && !immobile {
         parts::time(2, || super::dab::step(m, w, level, events));
     } else {

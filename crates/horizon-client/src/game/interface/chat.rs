@@ -1391,6 +1391,19 @@ impl Game<'_> {
             )));
             return;
         }
+        // `.sound on`, `.sound off`: cave echo and muffled sounds behind blocks.
+        if matches!(message.as_str(), ".sound" | ".sound on" | ".sound off") {
+            use std::sync::atomic::Ordering::Relaxed;
+            let on = match message.as_str() {
+                ".sound on" => true,
+                ".sound off" => false,
+                _ => !crate::game::SOUND_PHYSICS.load(Relaxed),
+            };
+            crate::game::SOUND_PHYSICS.store(on, Relaxed);
+            let state = if on { "ON" } else { "OFF" };
+            self.system_message(Text::literal(format!("Sound physics: {state}")));
+            return;
+        }
         // `.border on`, `.border off`, `.border 4` to `.border 12` for the distance.
         if let Some(rest) = message.strip_prefix(".border") {
             if rest.is_empty() || rest.starts_with(' ') {

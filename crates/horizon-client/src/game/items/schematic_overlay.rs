@@ -829,3 +829,72 @@ impl Game<'_> {
             .collect()
     }
 }
+
+impl Game<'_> {
+    /// `.sound`: rays through the blocks, from the listener to each sound (muffling) and
+    /// out all round (echo where the listener is shut in).
+    pub(crate) fn sound_physics_tick(&mut self) {
+        if !crate::game::SOUND_PHYSICS.load(std::sync::atomic::Ordering::Relaxed) {
+            self.audio.set_physics(None);
+            return;
+        }
+        let ear = self.audio.listener;
+        let facts = self.res.facts();
+        let full = |p: [i32; 3]| facts.get(self.world.block(p[0], p[1], p[2])).full_collision;
+        let cell = |p: [f64; 3]| p.map(|v| v.floor() as i32);
+        let blocked: Vec<(u64, f32)> = self
+            .audio
+            .physics_sources()
+            .into_iter()
+            .map(|(id, at)| {
+                let d: [f64; 3] = std::array::from_fn(|a| at[a] - ear[a]);
+                let length = d.iter().map(|v| v * v).sum::<f64>().sqrt();
+                if length > 48.0 {
+                    return (id, 0.0);
+                }
+                let steps = (length * 3.0).ceil() as i32;
+                let (mut last, mut walls) = (cell(ear), 0u8);
+                for i in 1..steps {
+                    let t = f64::from(i) / f64::from(steps);
+                    let here = cell(std::array::from_fn(|a| ear[a] + d[a] * t));
+                    if here != last && here != cell(at) && full(here) {
+                        walls = walls.saturating_add(1);
+                    }
+                    last = here;
+                }
+                (id, (f32::from(walls) / 3.0).min(1.0))
+            })
+            .collect();
+        let (mut hits, mut rays, mut far) = (0.0f32, 0.0f32, 0.0f32);
+        for x in -1i32..=1 {
+            for y in -1i32..=1 {
+                for z in -1i32..=1 {
+                    // The six faces and the eight corners of a cube.
+                    let kind = x.abs() + y.abs() + z.abs();
+                    if kind != 1 && kind != 3 {
+                        continue;
+                    }
+                    rays += 1.0;
+                    let scale = 0.5 / f64::from(kind).sqrt();
+                    for i in 1..=32 {
+                        let t = scale * f64::from(i);
+                        let at = [
+                            ear[0] + f64::from(x) * t,
+                            ear[1] + f64::from(y) * t,
+                            ear[2] + f64::from(z) * t,
+                        ];
+                        if full(cell(at)) {
+                            hits += 1.0;
+                            far += i as f32 / 32.0;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        let shut = ((hits / rays - 0.6) / 0.35).clamp(0.0, 1.0);
+        let size = if hits > 0.0 { far / hits } else { 0.0 };
+        let wet = shut * (0.45 + 0.55 * size);
+        self.audio.set_physics(Some((&blocked, wet)));
+    }
+}

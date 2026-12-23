@@ -12275,6 +12275,8 @@ pub(crate) static SIT_AT: std::sync::Mutex<Option<[f64; 3]>> = std::sync::Mutex:
 // `.border`: a dark line round the blocks near the player.
 pub(crate) static BORDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub(crate) static BORDER_RADIUS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(8);
+// `.sound`: cave echo and sounds muffled behind blocks.
+pub(crate) static SOUND_PHYSICS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// How far the body and the camera go down while sitting.
 pub(crate) const SIT_DROP: f64 = 0.6;
 pub(crate) static FREELOOK_ANGLES: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 0.0));

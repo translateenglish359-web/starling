@@ -50,6 +50,56 @@ struct Channel {
     started: Option<(String, std::time::Instant)>,
     /// Its sound event plays clearly through a mod's muffle (`Audio::muffle`).
     unmuffled: bool,
+    /// `.sound`: how much of the way to the listener is blocked (0 to 1), and the low-pass state.
+    occlusion: f32,
+    low: f32,
+}
+/// `.sound`: the cave echo, four comb filters and an all-pass over the world's sounds.
+#[derive(Default)]
+struct Physics {
+    on: bool,
+    wet: f32,
+    heard_wet: f32,
+    /// The world's sounds of one buffer, in mono, reused.
+    send: Vec<f32>,
+    combs: [(Vec<f32>, usize, f32); 4],
+    allpass: (Vec<f32>, usize),
+}
+impl Physics {
+    fn apply(&mut self, data: &mut [f32], channels: usize, rate: u32) {
+        const DELAYS: [f32; 4] = [0.0297, 0.0371, 0.0411, 0.0437];
+        for (comb, delay) in self.combs.iter_mut().zip(DELAYS) {
+            let len = ((delay * rate as f32) as usize).max(1);
+            if comb.0.len() != len {
+                *comb = (vec![0.0; len], 0, 0.0);
+            }
+        }
+        let len = ((0.005 * rate as f32) as usize).max(1);
+        if self.allpass.0.len() != len {
+            self.allpass = (vec![0.0; len], 0);
+        }
+        let glide = 1.0 - (-1.0 / (0.25 * rate as f32)).exp();
+        for (frame, input) in data.chunks_mut(channels).zip(&self.send) {
+            self.heard_wet += (self.wet - self.heard_wet) * glide;
+            let mut sum = 0.0;
+            for (buffer, at, damp) in &mut self.combs {
+                let out = buffer[*at];
+                *damp += (out - *damp) * 0.5;
+                // The tiny offset keeps the fading tail out of slow denormal numbers.
+                buffer[*at] = *input + *damp * 0.8 + 1.0e-18;
+                *at = (*at + 1) % buffer.len();
+                sum += out;
+            }
+            let (buffer, at) = &mut self.allpass;
+            let delayed = buffer[*at];
+            let echo = delayed - sum * 0.5;
+            buffer[*at] = sum + delayed * 0.5;
+            *at = (*at + 1) % buffer.len();
+            for out in frame.iter_mut() {
+                *out += echo * 0.25 * self.heard_wet;
+            }
+        }
+    }
 }
 /// The cutoff of the muffle's low-pass at full strength: the world heard through ringing ears.
 const MUFFLED_CUTOFF: f32 = 300.0;
@@ -117,6 +167,7 @@ struct Mixer {
     mod_audio: Vec<ModAudioSource>,
     /// A mod's muffle of the sounds it does not exempt.
     muffle: Muffle,
+    physics: Physics,
     limiter_peak: f32,
     /// The output device the stream was opened on (`Library.currentDeviceName`).
     #[cfg(feature = "audio")]
@@ -694,6 +745,8 @@ impl Backend for MixerBackend {
                 world: self.world,
                 started: None,
                 unmuffled: false,
+                occlusion: 0.0,
+                low: 0.0,
             },
         );
         Some(id)
@@ -992,6 +1045,13 @@ fn mix(mixer: &mut Mixer, data: &mut [f32], channels: usize, rate: u32) {
                 (gain, [left * gain, right * gain])
             }
         };
+        // `.sound`: a blocked sound is quieter (and duller, in the loop below).
+        let block = if mixer.physics.on && !c.relative && !direct {
+            1.0 - 0.55 * c.occlusion
+        } else {
+            1.0
+        };
+        let (gain, left, right) = (gain * block, left * block, right * block);
         let step = f64::from(*source_rate) / f64::from(rate) * f64::from(c.pitch.max(0.0));
         voices.push((*id, [left, right, gain], step));
     }
@@ -1001,6 +1061,11 @@ fn mix(mixer: &mut Mixer, data: &mut [f32], channels: usize, rate: u32) {
     if muffling {
         bus.clear();
         bus.resize(data.len(), 0.0);
+    }
+    let mut send = std::mem::take(&mut mixer.physics.send);
+    send.clear();
+    if mixer.physics.on {
+        send.resize(data.len() / channels.max(1), 0.0);
     }
     for (id, [left, right, gain], step) in voices.iter().copied() {
         let Some(c) = mixer.channels.get_mut(&id) else {
@@ -1050,7 +1115,11 @@ fn mix(mixer: &mut Mixer, data: &mut [f32], channels: usize, rate: u32) {
         } else {
             &mut *data
         };
-        for frame in out.chunks_mut(channels) {
+        // Only the world's own (positional) sounds are blocked and echo, not music or menus.
+        let world = mixer.physics.on && !c.relative && source_channels == 1;
+        let cutoff = 20_000.0 * (900.0f32 / 20_000.0).powf(c.occlusion);
+        let smooth = 1.0 - (-std::f32::consts::TAU * cutoff / rate as f32).exp();
+        for (n, frame) in out.chunks_mut(channels).enumerate() {
             let mut i = c.position as usize;
             if i + 1 >= frames {
                 if c.looping && frames > 1 {
@@ -1072,7 +1141,16 @@ fn mix(mixer: &mut Mixer, data: &mut [f32], channels: usize, rate: u32) {
                     frame[0] += (l + r) * 0.5 * gain;
                 }
             } else {
-                let s = samples[i] + (samples[i + 1] - samples[i]) * t;
+                let mut s = samples[i] + (samples[i + 1] - samples[i]) * t;
+                if world {
+                    c.low += (s - c.low) * smooth;
+                    if c.occlusion > 0.0 {
+                        s = c.low;
+                    }
+                    if let Some(echo) = send.get_mut(n) {
+                        *echo += s * gain;
+                    }
+                }
                 if channels >= 2 {
                     frame[0] += s * left;
                     frame[1] += s * right;
@@ -1093,6 +1171,10 @@ fn mix(mixer: &mut Mixer, data: &mut [f32], channels: usize, rate: u32) {
         mixer.muffle.stages = [[0.0; 2]; 2];
     }
     mixer.muffle.bus = bus;
+    mixer.physics.send = send;
+    if mixer.physics.on {
+        mixer.physics.apply(data, channels, rate);
+    }
     // A mod's audio (`push_voice`): every source at once, each playing its own chunks in order;
     // a chunk that ends mid-buffer hands the rest of the buffer to the next one.
     if !mixer.mod_audio.is_empty() {
@@ -1891,6 +1973,39 @@ impl Audio {
             m.muffle.target = level;
         }
     }
+    /// `.sound`: the positional sounds now playing, and where they are.
+    pub fn physics_sources(&self) -> Vec<(u64, [f64; 3])> {
+        let Ok(m) = self.backend.mixer.lock() else {
+            return Vec::new();
+        };
+        m.channels
+            .iter()
+            .filter(|(_, c)| !c.relative && matches!(c.state, State::Playing | State::Initial))
+            .map(|(&id, c)| (id, c.at.map(f64::from)))
+            .collect()
+    }
+    /// `.sound`: how blocked each sound is and how strong the echo is; `None` turns it off.
+    pub fn set_physics(&mut self, state: Option<(&[(u64, f32)], f32)>) {
+        let Ok(mut m) = self.backend.mixer.lock() else {
+            return;
+        };
+        let Some((blocked, wet)) = state else {
+            if m.physics.on {
+                m.physics = Physics::default();
+                for c in m.channels.values_mut() {
+                    c.occlusion = 0.0;
+                }
+            }
+            return;
+        };
+        m.physics.on = true;
+        m.physics.wet = wet;
+        for (id, occlusion) in blocked {
+            if let Some(c) = m.channels.get_mut(id) {
+                c.occlusion = *occlusion;
+            }
+        }
+    }
     /// The `uiSoundReserve` extra: positional sounds leave
     /// `sound_engine::HEARD_RESERVE` static channels free (off: vanilla's pool).
     pub fn set_listener_reserve(&mut self, on: bool) {
@@ -2108,6 +2223,8 @@ impl Audio {
                 world: 0,
                 started: None,
                 unmuffled: false,
+                occlusion: 0.0,
+                low: 0.0,
             },
         );
     }
@@ -2691,6 +2808,8 @@ mod tests {
             world: 0,
             started: None,
             unmuffled: false,
+            occlusion: 0.0,
+            low: 0.0,
         }
     }
 

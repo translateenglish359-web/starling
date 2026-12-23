@@ -1391,6 +1391,38 @@ impl Game<'_> {
             )));
             return;
         }
+        // `.border on`, `.border off`, `.border 4` to `.border 12` for the distance.
+        if let Some(rest) = message.strip_prefix(".border") {
+            if rest.is_empty() || rest.starts_with(' ') {
+                use std::sync::atomic::Ordering::Relaxed;
+                let on = match rest.trim() {
+                    "" => !crate::game::BORDER.load(Relaxed),
+                    "on" => true,
+                    "off" => false,
+                    number => match number.parse::<i32>() {
+                        Ok(n) => {
+                            crate::game::BORDER_RADIUS.store(n.clamp(4, 12), Relaxed);
+                            true
+                        }
+                        Err(_) => {
+                            self.system_message(Text::literal(
+                                "Pakai: .border on, .border off, atau .border 4 sampai 12",
+                            ));
+                            return;
+                        }
+                    },
+                };
+                crate::game::BORDER.store(on, Relaxed);
+                let text = if on {
+                    let radius = crate::game::BORDER_RADIUS.load(Relaxed);
+                    format!("Border: ON, jarak {radius} blok")
+                } else {
+                    "Border: OFF".to_string()
+                };
+                self.system_message(Text::literal(text));
+                return;
+            }
+        }
         // `.sit`: sit down where the player stands; again, sneak, jump or walk to get up.
         if message == ".sit" {
             use std::sync::atomic::Ordering::Relaxed;

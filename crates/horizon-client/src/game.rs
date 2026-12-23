@@ -12272,6 +12272,9 @@ pub(crate) static FREELOOK: std::sync::atomic::AtomicBool = std::sync::atomic::A
 // `.sit`: the seated look, on this client only. SIT_AT is where the player sat down.
 pub(crate) static SITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub(crate) static SIT_AT: std::sync::Mutex<Option<[f64; 3]>> = std::sync::Mutex::new(None);
+// `.border`: a dark line round the blocks near the player.
+pub(crate) static BORDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static BORDER_RADIUS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(8);
 /// How far the body and the camera go down while sitting.
 pub(crate) const SIT_DROP: f64 = 0.6;
 pub(crate) static FREELOOK_ANGLES: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 0.0));

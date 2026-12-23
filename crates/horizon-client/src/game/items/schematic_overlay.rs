@@ -708,3 +708,124 @@ impl Game<'_> {
             .collect()
     }
 }
+
+/// The lines of `.border`, kept until the player moves a block or a few frames pass (so
+/// broken and placed blocks show).
+struct BorderCache {
+    centre: [i32; 3],
+    radius: i32,
+    age: u32,
+    lines: Vec<WorldLine>,
+}
+
+static BORDER_CACHE: Mutex<Option<BorderCache>> = Mutex::new(None);
+
+impl Game<'_> {
+    /// `.border`: the edges of the open faces of full blocks near the player.
+    pub(crate) fn draw_border(&self, draw: &mut horizon_client::world_geometry::WorldGeometry) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let mut cache = BORDER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        if !crate::game::BORDER.load(Relaxed) {
+            *cache = None;
+            return;
+        }
+        let Some(p) = self.player.as_ref() else {
+            return;
+        };
+        let centre = [
+            p.position.x.floor() as i32,
+            p.position.y.floor() as i32 + 1,
+            p.position.z.floor() as i32,
+        ];
+        let radius = crate::game::BORDER_RADIUS.load(Relaxed);
+        let fresh = cache
+            .as_ref()
+            .is_some_and(|c| c.centre == centre && c.radius == radius && c.age < 20);
+        if !fresh {
+            *cache = Some(BorderCache {
+                centre,
+                radius,
+                age: 0,
+                lines: self.border_lines(centre, radius),
+            });
+        }
+        if let Some(c) = cache.as_mut() {
+            c.age += 1;
+            // Nearest first: when the renderer is full, only the far ones are left out.
+            for batch in c.lines.chunks(128) {
+                if draw.lines(batch).is_err() {
+                    break;
+                }
+            }
+        }
+    }
+
+    fn border_lines(&self, centre: [i32; 3], radius: i32) -> Vec<WorldLine> {
+        let facts = self.res.facts();
+        let full = |p: [i32; 3]| facts.get(self.world.block(p[0], p[1], p[2])).full_collision;
+        // One unit edge: its axis, its place on the two other axes, then along the axis.
+        // The value is the way out of the faces that share it, so the line is not buried.
+        let mut edges = std::collections::BTreeMap::<(usize, i32, i32, i32), [i32; 2]>::new();
+        for x in centre[0] - radius..=centre[0] + radius {
+            for y in centre[1] - radius..=centre[1] + radius {
+                for z in centre[2] - radius..=centre[2] + radius {
+                    let block = [x, y, z];
+                    if !full(block) {
+                        continue;
+                    }
+                    for side in 0..6 {
+                        let normal = side / 2;
+                        let out = if side % 2 == 0 { -1 } else { 1 };
+                        let mut next = block;
+                        next[normal] += out;
+                        if full(next) {
+                            continue;
+                        }
+                        let mut corner = block;
+                        corner[normal] += i32::from(out > 0);
+                        for axis in 0..3 {
+                            if axis == normal {
+                                continue;
+                            }
+                            let across = 3 - axis - normal;
+                            let others = [(axis + 1) % 3, (axis + 2) % 3];
+                            for step in 0..2 {
+                                let mut at = corner;
+                                at[across] += step;
+                                let key = (axis, at[others[0]], at[others[1]], at[axis]);
+                                let push = edges.entry(key).or_insert([0; 2]);
+                                push[usize::from(others[1] == normal)] += out;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Join edges that run on in a straight line, to draw far fewer lines.
+        let mut runs: Vec<(usize, i32, i32, [i32; 2], i32, i32)> = Vec::new();
+        for ((axis, u, v, w), push) in edges {
+            let push = push.map(i32::signum);
+            match runs.last_mut() {
+                Some(r) if (r.0, r.1, r.2, r.3, r.5) == (axis, u, v, push, w) => r.5 = w + 1,
+                _ => runs.push((axis, u, v, push, w, w + 1)),
+            }
+        }
+        runs.sort_by_key(|&(axis, u, v, _, from, to)| {
+            let along = centre[axis] - centre[axis].clamp(from, to);
+            let a = centre[(axis + 1) % 3] - u;
+            let b = centre[(axis + 2) % 3] - v;
+            along * along + a * a + b * b
+        });
+        runs.into_iter()
+            .map(|(axis, u, v, push, from, to)| {
+                let mut a = [0.0f64; 3];
+                a[(axis + 1) % 3] = f64::from(u) + 0.003 * f64::from(push[0]);
+                a[(axis + 2) % 3] = f64::from(v) + 0.003 * f64::from(push[1]);
+                let mut b = a;
+                a[axis] = f64::from(from);
+                b[axis] = f64::from(to);
+                WorldLine::new(a, b, 0xC000_0000, 1.5, WorldDepth::Tested)
+            })
+            .collect()
+    }
+}

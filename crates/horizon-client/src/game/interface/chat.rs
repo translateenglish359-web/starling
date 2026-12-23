@@ -1391,6 +1391,27 @@ impl Game<'_> {
             )));
             return;
         }
+        // `.sit`: sit down where the player stands; again, sneak, jump or walk to get up.
+        if message == ".sit" {
+            use std::sync::atomic::Ordering::Relaxed;
+            let can_sit = self.riding.is_none()
+                && self
+                    .player
+                    .as_ref()
+                    .is_some_and(|p| p.ground.on_ground && !p.flying);
+            let sit = !crate::game::SITTING.load(Relaxed) && can_sit;
+            let text = if sit {
+                "Duduk (jongkok, lompat, atau jalan untuk berdiri)"
+            } else if crate::game::SITTING.load(Relaxed) {
+                "Berdiri"
+            } else {
+                "Tidak bisa duduk: harus berdiri di tanah"
+            };
+            *crate::game::SIT_AT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            crate::game::SITTING.store(sit, Relaxed);
+            self.system_message(Text::literal(text));
+            return;
+        }
         // Night vision, vein miner and tree capitator on and off, kept on the client (never
         // sent to a server). The last two only act on the player's own world.
         // The armor durability column: `.armor` switches it, `.armor dx dy` moves it.

@@ -7272,6 +7272,24 @@ impl Game<'_> {
             keys.analog = None;
         }
         let keys = self.mod_movement_keys(keys);
+        // `.sit`: stand up on any movement key, or when something moved the player.
+        if crate::game::SITTING.load(std::sync::atomic::Ordering::Relaxed) {
+            let pressed = keys.forward
+                || keys.backward
+                || keys.left
+                || keys.right
+                || keys.jump
+                || keys.shift;
+            let moved = self.player.as_ref().is_none_or(|p| {
+                let now = [p.position.x, p.position.y, p.position.z];
+                let mut at = crate::game::SIT_AT.lock().unwrap_or_else(|e| e.into_inner());
+                let start = *at.get_or_insert(now);
+                p.flying || (0..3).any(|i| (now[i] - start[i]).abs() > 0.15)
+            });
+            if pressed || moved || self.riding.is_some() || self.screen == Screen::Dead {
+                crate::game::SITTING.store(false, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
         if let Some(r) = self.remote.as_mut() {
             r.steer_yaw = steer;
         }

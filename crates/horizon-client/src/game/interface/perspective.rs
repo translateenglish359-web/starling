@@ -336,6 +336,11 @@ impl Game<'_> {
                     entity.position = position;
                     entity.previous = position;
                 }
+                // `.sit`: the camera goes down with the body.
+                if crate::game::SITTING.load(std::sync::atomic::Ordering::Relaxed) {
+                    entity.position[1] -= crate::game::SIT_DROP;
+                    entity.previous[1] -= crate::game::SIT_DROP;
+                }
                 (
                     entity,
                     self.player.as_ref()?.shift_key_down,
@@ -561,7 +566,9 @@ impl Game<'_> {
         let main = self.inventory[self.selected].clone();
         let off = self.offhand.as_ref().map(|s| s.item.clone());
         let armor = self.armor.clone();
-        let riding = self.riding.is_some();
+        // `.sit` draws the model in the passenger's seated pose.
+        let sitting = crate::game::SITTING.load(std::sync::atomic::Ordering::Relaxed);
+        let riding = self.riding.is_some() || sitting;
         let hurt = p.health.hurt_animation_time;
         let avatar = self.avatar;
         let previous_position = self.previous_position;
@@ -579,6 +586,11 @@ impl Game<'_> {
         // The crouch flag is still last tick's here.
         let (from, at) =
             player_model_positions(previous_position, position, m.extra.crouching, crouching);
+        let (mut from, mut at) = (from, at);
+        if sitting {
+            from.y -= crate::game::SIT_DROP;
+            at.y -= crate::game::SIT_DROP;
+        }
         m.previous = from;
         m.position = at;
         let (dx, dz) = (at.x - m.previous.x, at.z - m.previous.z);

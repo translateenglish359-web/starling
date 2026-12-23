@@ -12269,4 +12269,9 @@ mod sign_use_tests;
 /// Freelook (`.fl` in chat): while on, the look input turns the camera on its own angles
 /// (yaw, pitch) and the player keeps the way they face.
 pub(crate) static FREELOOK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+// `.sit`: the seated look, on this client only. SIT_AT is where the player sat down.
+pub(crate) static SITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static SIT_AT: std::sync::Mutex<Option<[f64; 3]>> = std::sync::Mutex::new(None);
+/// How far the body and the camera go down while sitting.
+pub(crate) const SIT_DROP: f64 = 0.6;
 pub(crate) static FREELOOK_ANGLES: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 0.0));

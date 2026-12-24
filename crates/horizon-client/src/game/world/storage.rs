@@ -490,6 +490,9 @@ impl Game<'_> {
         if let Some((_, title)) = self.remote_chest_menu() {
             return title;
         }
+        if self.shop_active() {
+            return Text::literal(self.shop_title());
+        }
         let (key, fallback) = match self.container_block().as_deref() {
             Some("minecraft:barrel") => ("container.barrel", "Barrel"),
             Some("minecraft:ender_chest") => ("container.enderchest", "Ender Chest"),

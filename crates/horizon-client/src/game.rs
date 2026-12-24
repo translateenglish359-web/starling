@@ -5605,6 +5605,7 @@ impl Game<'_> {
         self.pad_clear_focus();
         self.mod_browser_closed();
         self.reset_inventory_clicks();
+        self.shop_clean();
         self.close_station();
         self.mount_closed();
         self.recipe_ui.reset_screen();
@@ -5640,6 +5641,7 @@ impl Game<'_> {
             self.world.modified.insert((key.0 >> 4, key.2 >> 4));
         }
         self.close_ender_chest();
+        self.shop_cleanup();
     }
 
     /// `Camera.setRotation`: the camera's orientation, turned round in

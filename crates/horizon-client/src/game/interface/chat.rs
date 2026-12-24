@@ -1504,6 +1504,13 @@ impl Game<'_> {
             self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
             return;
         }
+        // Chest shop: `.shop` opens it; `.shop add / remove / price / list / clear / currency` edit it.
+        if let Some(rest) = message.strip_prefix(".shop") {
+            if rest.is_empty() || rest.starts_with(' ') {
+                self.shop_command(rest);
+                return;
+            }
+        }
         // Companion: `.bot NAME [SKIN]` summons a player-model friend that follows you. SKIN is
         // an account name (its skin is fetched), or `namespace:path` for a texture of a resource
         // pack (`assets/namespace/textures/path.png`). `.bot kill` removes the mannequins nearby.

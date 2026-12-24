@@ -46,6 +46,9 @@ impl Game<'_> {
     /// Number keys, F and Q over a slot of the open menu: SWAP with a hotbar
     /// slot or the off hand, THROW one or the whole stack.
     pub(super) fn inventory_hotkey(&mut self, key: KeyCode) -> bool {
+        if self.shop_active() {
+            return true;
+        }
         use horizon_client::container_screen::{HotbarKey, hotbar_swap};
         use horizon_client::menu::Input;
         let Some(size) = self
@@ -84,6 +87,9 @@ impl Game<'_> {
     /// menu (`AbstractContainerScreen.keyPressed`): `CLONE` with button 0. The
     /// search tab's box takes the key instead.
     pub(super) fn inventory_pick_key(&mut self) {
+        if self.shop_active() {
+            return;
+        }
         let menu = (self.screen == Screen::Inventory
             || (self.screen == Screen::Creative && !self.creative_screen.tab().search))
             && !self.dialog_open();
@@ -110,6 +116,11 @@ impl Game<'_> {
     /// The plain inventory mouse press: starts a quick craft drag when a
     /// stack is held, gathers on a double click, else the normal click.
     pub(super) fn inventory_press(&mut self, right: bool) {
+        if self.shop_active() {
+            self.shop_press();
+            self.inv_clicks.skip_release();
+            return;
+        }
         use horizon_client::container_screen::Target;
         use horizon_client::menu::Input;
         self.direct_craft_stop();
@@ -410,6 +421,9 @@ impl Game<'_> {
     /// `PICKUP` drops the carried stack (left) or one of it (right), thrown
     /// from the hand (`AbstractContainerMenu.doClick`, `LivingEntity.drop`).
     pub(super) fn throw_click(&mut self, right: bool, input: horizon_client::menu::Input) {
+        if self.shop_active() {
+            return;
+        }
         use horizon_client::menu::Input;
         let button = i32::from(right);
         if self.remote.is_some() {
@@ -450,6 +464,9 @@ impl Game<'_> {
     /// Mouse release over an inventory screen: `mouseReleased` ends or
     /// cancels the drag, drops a stack released outside, or clicks.
     pub(super) fn inventory_mouse_release(&mut self, right: bool) {
+        if self.shop_active() {
+            return;
+        }
         use horizon_client::container_screen::{Release, Target};
         self.tweak_release();
         if self.creative_catalog_release(right) {
@@ -491,6 +508,9 @@ impl Game<'_> {
     /// 2 that fills every slot it crosses; without infinite materials the
     /// press does nothing.
     pub(super) fn inventory_pick_press(&mut self) {
+        if self.shop_active() {
+            return;
+        }
         use horizon_client::container_screen::{Button, Target};
         let (slot, outside) = self.inventory_target();
         let was_crafting = self.inv_clicks.quick_crafting().is_some();
@@ -520,6 +540,9 @@ impl Game<'_> {
     /// craft drag, cancels another button's, or clones onto the slot under a
     /// carried stack (`CLONE`, which only an item tab's display slot takes).
     pub(super) fn inventory_pick_release(&mut self) {
+        if self.shop_active() {
+            return;
+        }
         use horizon_client::container_screen::{Button, Release, Target};
         let (slot, outside) = self.inventory_target();
         let dragged = self.inv_drag.as_ref().is_some_and(|(_, s)| !s.is_empty());
@@ -542,6 +565,10 @@ impl Game<'_> {
     }
     /// Mouse release: finishes a quick craft drag (one slot is a plain click).
     pub(super) fn inventory_release(&mut self) {
+        if self.shop_active() {
+            self.inv_drag = None;
+            return;
+        }
         use horizon_client::menu::Input;
         let Some((ty, slots)) = self.inv_drag.take() else {
             return;

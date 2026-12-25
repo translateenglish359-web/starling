@@ -1376,6 +1376,10 @@ impl Game<'_> {
             return;
         }
         self.ui.chat.add_recent(&message);
+        // The shop menu waits for a name or a price: the next plain chat line is it.
+        if !message.starts_with('.') && !message.starts_with('/') && self.shop_prompt(&message) {
+            return;
+        }
         // Freelook on and off: the camera starts where the player looks.
         if matches!(message.as_str(), ".fl" | "/fl" | ".freelook") {
             use std::sync::atomic::Ordering::Relaxed;
@@ -1504,7 +1508,7 @@ impl Game<'_> {
             self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
             return;
         }
-        // Chest shop: `.shop` opens it; `.shop add / remove / price / list / clear / currency` edit it.
+        // Chest shop: `.shop` opens it, `.shop menu` is its settings.
         if let Some(rest) = message.strip_prefix(".shop") {
             if rest.is_empty() || rest.starts_with(' ') {
                 self.shop_command(rest);

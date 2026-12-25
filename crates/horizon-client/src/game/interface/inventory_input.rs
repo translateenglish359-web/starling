@@ -117,7 +117,7 @@ impl Game<'_> {
     /// stack is held, gathers on a double click, else the normal click.
     pub(super) fn inventory_press(&mut self, right: bool) {
         if self.shop_active() {
-            self.shop_press();
+            self.shop_press(right);
             self.inv_clicks.skip_release();
             return;
         }

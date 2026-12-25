@@ -475,6 +475,9 @@ impl Game<'_> {
         if let Some((rows, _)) = self.remote_chest_menu() {
             return Some(rows);
         }
+        if self.shop_active() {
+            return Some(self.shop_rows());
+        }
         if !matches!(self.container_kind()?, BlockEntity::Chest(_)) {
             return None;
         }

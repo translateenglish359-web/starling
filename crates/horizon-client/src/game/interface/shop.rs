@@ -58,6 +58,8 @@ enum View {
     Items(usize),
     /// Settings of one good.
     Item(usize, usize),
+    /// Choose how many of a good to buy.
+    Buy(usize, usize),
 }
 
 /// A text the chat is waiting for.
@@ -66,9 +68,14 @@ enum Prompt {
     NewCat,
     Rename(usize),
     Price(usize, usize),
+    Title,
 }
 
 struct Shop {
+    /// The name shown on the shop's main screen.
+    title: String,
+    /// How many of a good the amount screen buys.
+    qty: u32,
     currency: Currency,
     /// 27 (small chest) or 54 (large chest).
     size: usize,
@@ -79,12 +86,16 @@ struct Shop {
     /// The scoreboard name the money is under.
     holder: String,
     prompt: Option<Prompt>,
+    /// A category or good picked up by a right click, waiting for a place to drop.
+    grab: Option<(View, usize)>,
     /// A delete button waiting for its second click.
     arm: Option<(View, usize)>,
     loaded: bool,
 }
 
 static SHOP: Mutex<Shop> = Mutex::new(Shop {
+    title: String::new(),
+    qty: 1,
     currency: Currency::Score(String::new()),
     size: 27,
     cats: Vec::new(),
@@ -92,6 +103,7 @@ static SHOP: Mutex<Shop> = Mutex::new(Shop {
     last_admin: View::Home,
     holder: String::new(),
     prompt: None,
+    grab: None,
     arm: None,
     loaded: false,
 });
@@ -114,13 +126,34 @@ fn usable(s: &Shop) -> usize {
     s.size - 2
 }
 
+/// Main-screen slots taken by the info book and the close button.
+fn reserved(s: &Shop, i: usize) -> bool {
+    i == 4 || i == s.size - 5
+}
+
+/// How many goods fit in a category (seven columns, the edges stay empty).
+fn cap(s: &Shop) -> usize {
+    7 * (s.size / 9 - 2)
+}
+
+/// The chest slot of the n-th good.
+fn item_slot(n: usize) -> usize {
+    (1 + n / 7) * 9 + 1 + n % 7
+}
+
+/// The good that sits on a chest slot.
+fn slot_item(slot: usize) -> Option<usize> {
+    let (r, c) = (slot / 9, slot % 9);
+    (r >= 1 && (1..=7).contains(&c)).then(|| (r - 1) * 7 + c - 1)
+}
+
 /// A free main-screen slot, the middle row first.
 fn free_slot(s: &Shop) -> Option<usize> {
     let max = usable(s);
     [10, 12, 14, 16, 11, 13, 15, 9, 17]
         .into_iter()
         .chain(0..max)
-        .find(|i| *i < max && !s.cats.iter().any(|c| c.slot == *i))
+        .find(|i| *i < max && !reserved(s, *i) && !s.cats.iter().any(|c| c.slot == *i))
 }
 
 /// Puts every category on a slot of its own inside the chest.
@@ -129,7 +162,7 @@ fn normalize(s: &mut Shop) {
     for i in 0..s.cats.len() {
         let slot = s.cats[i].slot;
         let taken = s.cats[..i].iter().any(|c| c.slot == slot);
-        if slot >= max || taken {
+        if slot >= max || reserved(s, slot) || taken {
             s.cats[i].slot = usize::MAX;
             s.cats[i].slot = free_slot(s).unwrap_or(0);
         }
@@ -141,6 +174,7 @@ fn shop() -> std::sync::MutexGuard<'static, Shop> {
     if !s.loaded {
         s.loaded = true;
         s.currency = Currency::Score("money".to_string());
+        s.title = "Toko".to_string();
         s.cats = vec![
             cat("Block", "minecraft:grass_block", 10),
             cat("Ore", "minecraft:diamond", 13),
@@ -156,6 +190,11 @@ fn shop() -> std::sync::MutexGuard<'static, Shop> {
                         s.currency = Currency::Score(o.to_string());
                     } else {
                         s.currency = Currency::Item(c.strip_prefix("item:").unwrap_or(c).to_string());
+                    }
+                } else if let Some(t) = line.strip_prefix("title=") {
+                    let t = clean(t);
+                    if !t.is_empty() {
+                        s.title = t;
                     }
                 } else if let Some(n) = line.strip_prefix("size=") {
                     s.size = if n.trim() == "54" { 54 } else { 27 };
@@ -192,7 +231,7 @@ fn save(s: &Shop) {
         Currency::Item(i) => format!("item:{i}"),
         Currency::Score(o) => format!("score:{o}"),
     };
-    let mut text = format!("currency={cur}\nsize={}\n", s.size);
+    let mut text = format!("currency={cur}\nsize={}\ntitle={}\n", s.size, s.title);
     for c in &s.cats {
         text.push_str(&format!("cat|{}|{}|{}\n", c.name, c.icon, c.slot));
     }
@@ -277,20 +316,64 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                     format!("{} ({} item)", c.name, c.items.len()),
                 );
             }
+            button(
+                &mut slots,
+                4,
+                "minecraft:book",
+                format!("{} - pilih kategori, klik barang untuk beli", s.title),
+            );
+            button(&mut slots, size - 5, "minecraft:barrier", "Tutup".to_string());
         }
         View::Cat(c) => {
             if let Some(c) = s.cats.get(c) {
-                for (i, e) in c.items.iter().take(max).enumerate() {
-                    button(&mut slots, i, &e.item, good(e));
-                    if let Some(Some(st)) = slots.get_mut(i) {
+                for (i, e) in c.items.iter().take(cap(s)).enumerate() {
+                    let at = item_slot(i);
+                    button(&mut slots, at, &e.item, good(e));
+                    if let Some(Some(st)) = slots.get_mut(at) {
                         st.count = e.count;
                     }
                 }
+            }
+            button(&mut slots, size - 5, "minecraft:compass", "Menu utama".to_string());
+        }
+        View::Buy(c, k) => {
+            if let Some(e) = s.cats.get(c).and_then(|c| c.items.get(k)) {
+                let total = e.count * s.qty;
+                let mut shown = named(
+                    &e.item,
+                    total.min(64),
+                    format!("{TAG}{} x{total} | Total: {} {}", short(&e.item), e.price * s.qty, cur_name(&s.currency)),
+                );
+                shown.count = total.min(64);
+                slots[4] = Some(shown);
+                for (at, n) in [(10, 64), (11, 8), (12, 1)] {
+                    button(&mut slots, at, "minecraft:red_stained_glass_pane", format!("-{n}"));
+                }
+                for (at, n) in [(14, 1), (15, 8), (16, 64)] {
+                    button(&mut slots, at, "minecraft:lime_stained_glass_pane", format!("+{n}"));
+                }
+                button(
+                    &mut slots,
+                    size - 5,
+                    "minecraft:emerald_block",
+                    format!(
+                        "Beli {total}x {} - {} {}",
+                        short(&e.item),
+                        e.price * s.qty,
+                        cur_name(&s.currency)
+                    ),
+                );
             }
             button(&mut slots, back, "minecraft:arrow", "Kembali".to_string());
         }
         View::Home => {
             button(&mut slots, 10, "minecraft:chest", "Atur kategori".to_string());
+            button(
+                &mut slots,
+                11,
+                "minecraft:name_tag",
+                format!("Judul toko: {} - klik untuk ganti", s.title),
+            );
             let big = if size == 54 { "Besar (54)" } else { "Kecil (27)" };
             button(
                 &mut slots,
@@ -318,8 +401,13 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
             button(&mut slots, 22, "minecraft:emerald_block", "Buka toko".to_string());
         }
         View::Cats => {
-            for c in &s.cats {
-                button(&mut slots, c.slot, &c.icon, format!("{} - klik untuk atur", c.name));
+            for (i, c) in s.cats.iter().enumerate() {
+                let name = if s.grab == Some((View::Cats, i)) {
+                    format!("[DIPEGANG] {} - klik slot tujuan", c.name)
+                } else {
+                    format!("{} - klik: atur, klik kanan: pindah", c.name)
+                };
+                button(&mut slots, c.slot, &c.icon, name);
             }
             button(&mut slots, extra, "minecraft:nether_star", "Kategori baru".to_string());
             button(&mut slots, back, "minecraft:arrow", "Kembali".to_string());
@@ -364,6 +452,12 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                         format!("{} (di sini sekarang)", s.cats[k].name),
                     ),
                     Some(k) => button(&mut slots, i, &s.cats[k].icon, format!("{} (terisi)", s.cats[k].name)),
+                    None if reserved(s, i) => button(
+                        &mut slots,
+                        i,
+                        "minecraft:gray_stained_glass_pane",
+                        "Dipakai tombol toko".to_string(),
+                    ),
                     None => button(
                         &mut slots,
                         i,
@@ -376,8 +470,13 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
         }
         View::Items(c) => {
             if let Some(c) = s.cats.get(c) {
-                for (i, e) in c.items.iter().take(max).enumerate() {
-                    button(&mut slots, i, &e.item, format!("{} - klik untuk atur", good(e)));
+                for (i, e) in c.items.iter().take(cap(s)).enumerate() {
+                    let name = if s.grab == Some((s.view, i)) {
+                        format!("[DIPEGANG] {} - klik tempat tujuan", good(e))
+                    } else {
+                        format!("{} - klik: atur, klik kanan: pindah", good(e))
+                    };
+                    button(&mut slots, item_slot(i), &e.item, name);
                 }
             }
             button(
@@ -420,7 +519,8 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
 enum Act {
     None,
     Refresh,
-    Buy(usize, usize),
+    BuyQty(usize, usize, u32),
+    Close,
     Resize,
     CurrencyMoney,
     CurrencyHeld,
@@ -489,7 +589,7 @@ impl Game<'_> {
         );
         let name = |c: usize| s.cats.get(c).map_or(String::new(), |c| c.name.clone());
         match s.view {
-            View::Shop => format!("Toko | {money}"),
+            View::Shop => format!("{} | {money}", s.title),
             View::Cat(c) => format!("{} | {money}", name(c)),
             View::Home => "Pengaturan toko".to_string(),
             View::Cats => "Pengaturan > Kategori".to_string(),
@@ -497,6 +597,7 @@ impl Game<'_> {
             View::Slots(c) => format!("Pilih slot: {}", name(c)),
             View::Items(c) => format!("Barang: {}", name(c)),
             View::Item(..) => "Atur barang".to_string(),
+            View::Buy(..) => "Pilih jumlah".to_string(),
         }
     }
 
@@ -514,7 +615,8 @@ impl Game<'_> {
             let mut s = shop();
             s.view = view;
             s.arm = None;
-            if !matches!(view, View::Shop | View::Cat(_)) {
+            s.grab = None;
+            if !matches!(view, View::Shop | View::Cat(_) | View::Buy(..)) {
                 s.last_admin = view;
             }
         }
@@ -571,31 +673,62 @@ impl Game<'_> {
             let (back, extra, max) = (size - 1, size - 2, usable(&s));
             let view = s.view;
             let armed = s.arm.take() == Some((view, index));
+            if index == back || index == extra {
+                s.grab = None;
+            }
             let mut act = Act::None;
             match view {
                 View::Shop => {
-                    if let Some(c) = cat_at(&s, index) {
+                    if index == size - 5 {
+                        act = Act::Close;
+                    } else if let Some(c) = cat_at(&s, index) {
                         s.view = View::Cat(c);
                         act = Act::Refresh;
                     }
                 }
                 View::Cat(c) => {
-                    if index == back {
+                    let len = s.cats.get(c).map_or(0, |c| c.items.len().min(cap(&s)));
+                    if index == size - 5 {
                         s.view = View::Shop;
                         act = Act::Refresh;
-                    } else if index < s.cats.get(c).map_or(0, |c| c.items.len().min(max)) {
-                        act = Act::Buy(c, index);
+                    } else if let Some(i) = slot_item(index).filter(|i| *i < len) {
+                        s.qty = 1;
+                        s.view = View::Buy(c, i);
+                        act = Act::Refresh;
                     }
                 }
+                View::Buy(c, k) => match index {
+                    _ if index == back => {
+                        s.view = View::Cat(c);
+                        act = Act::Refresh;
+                    }
+                    _ if index == size - 5 => act = Act::BuyQty(c, k, s.qty),
+                    _ => {
+                        let d: i32 = match index {
+                            10 => -64,
+                            11 => -8,
+                            12 => -1,
+                            14 => 1,
+                            15 => 8,
+                            16 => 64,
+                            _ => 0,
+                        };
+                        if d != 0 {
+                            s.qty = (s.qty as i32 + d).clamp(1, 64) as u32;
+                            act = Act::Refresh;
+                        }
+                    }
+                },
                 View::Home => {
                     act = match index {
                         10 => {
                             s.view = View::Cats;
                             Act::Refresh
                         }
+                        11 => Act::Ask(Prompt::Title, "Ketik judul toko baru di chat (ketik batal untuk membatalkan)."),
                         12 => {
-                            if size == 54 && s.cats.iter().any(|c| c.items.len() > 25) {
-                                Act::Say("Ada kategori berisi lebih dari 25 barang; kurangi dulu.")
+                            if size == 54 && s.cats.iter().any(|c| c.items.len() > 7) {
+                                Act::Say("Ada kategori berisi lebih dari 7 barang; kurangi dulu.")
                             } else {
                                 s.size = if size == 54 { 27 } else { 54 };
                                 normalize(&mut s);
@@ -619,9 +752,38 @@ impl Game<'_> {
                         act = Act::Refresh;
                     } else if index == extra {
                         act = Act::Ask(Prompt::NewCat, "Ketik nama kategori baru di chat (ketik batal untuk membatalkan).");
-                    } else if let Some(c) = cat_at(&s, index) {
-                        s.view = View::CatSet(c);
-                        act = Act::Refresh;
+                    } else {
+                        let held = s.grab.filter(|g| g.0 == view).map(|g| g.1);
+                        let n = s.cats.len();
+                        match (held, cat_at(&s, index)) {
+                            (Some(g), Some(t)) if g != t && g < n => {
+                                let (a, b) = (s.cats[g].slot, s.cats[t].slot);
+                                s.cats[g].slot = b;
+                                s.cats[t].slot = a;
+                                s.grab = None;
+                                save(&s);
+                                act = Act::Refresh;
+                            }
+                            (Some(g), None) if g < n && index < max && !reserved(&s, index) => {
+                                s.cats[g].slot = index;
+                                s.grab = None;
+                                save(&s);
+                                act = Act::Refresh;
+                            }
+                            (Some(_), _) => {
+                                s.grab = None;
+                                act = Act::Refresh;
+                            }
+                            (None, Some(t)) if right => {
+                                s.grab = Some((view, t));
+                                act = Act::Refresh;
+                            }
+                            (None, Some(t)) => {
+                                s.view = View::CatSet(t);
+                                act = Act::Refresh;
+                            }
+                            _ => {}
+                        }
                     }
                 }
                 View::CatSet(c) => match index {
@@ -659,7 +821,11 @@ impl Game<'_> {
                     if index == back {
                         s.view = View::CatSet(c);
                         act = Act::Refresh;
-                    } else if index < max && cat_at(&s, index).is_none() && c < s.cats.len() {
+                    } else if index < max
+                        && !reserved(&s, index)
+                        && cat_at(&s, index).is_none()
+                        && c < s.cats.len()
+                    {
                         s.cats[c].slot = index;
                         s.view = View::CatSet(c);
                         save(&s);
@@ -672,9 +838,34 @@ impl Game<'_> {
                         act = Act::Refresh;
                     } else if index == extra {
                         act = Act::AddFromHeld(c);
-                    } else if index < s.cats.get(c).map_or(0, |c| c.items.len().min(max)) {
-                        s.view = View::Item(c, index);
-                        act = Act::Refresh;
+                    } else if let Some(i) = slot_item(index) {
+                        let len = s.cats.get(c).map_or(0, |c| c.items.len().min(cap(&s)));
+                        let held = s.grab.filter(|g| g.0 == view).map(|g| g.1);
+                        match held {
+                            Some(g) if g < len => {
+                                let to = i.min(len - 1);
+                                if let Some(cat) = s.cats.get_mut(c) {
+                                    let e = cat.items.remove(g);
+                                    cat.items.insert(to, e);
+                                }
+                                s.grab = None;
+                                save(&s);
+                                act = Act::Refresh;
+                            }
+                            Some(_) => {
+                                s.grab = None;
+                                act = Act::Refresh;
+                            }
+                            None if i < len && right => {
+                                s.grab = Some((view, i));
+                                act = Act::Refresh;
+                            }
+                            None if i < len => {
+                                s.view = View::Item(c, i);
+                                act = Act::Refresh;
+                            }
+                            None => {}
+                        }
                     }
                 }
                 View::Item(c, k) => match index {
@@ -711,7 +902,8 @@ impl Game<'_> {
                 self.player_menu_sound("minecraft:ui.button.click");
                 self.shop_refresh();
             }
-            Act::Buy(c, i) => self.shop_buy(c, i),
+            Act::BuyQty(c, k, q) => self.shop_buy(c, k, q),
+            Act::Close => self.close_container(),
             Act::Resize => {
                 // The chest changes its rows: close it and open it again.
                 let view = shop().view;
@@ -761,7 +953,7 @@ impl Game<'_> {
                 Some(id) => {
                     let full = {
                         let mut s = shop();
-                        let max = usable(&s);
+                        let max = cap(&s);
                         match s.cats.get_mut(c) {
                             Some(cat) if cat.items.len() < max => {
                                 cat.items.push(Entry {
@@ -861,6 +1053,17 @@ impl Game<'_> {
                     "Tidak ada slot kosong.".to_string()
                 }
             }
+            Prompt::Title => {
+                let t = clean(text);
+                if t.is_empty() {
+                    "Judul kosong.".to_string()
+                } else {
+                    s.title = t.clone();
+                    s.view = View::Home;
+                    s.last_admin = View::Home;
+                    format!("Judul toko sekarang {t}.")
+                }
+            }
             Prompt::Price(c, k) => match text.parse::<u32>() {
                 Ok(price) => {
                     if let Some(e) = s.cats.get_mut(c).and_then(|c| c.items.get_mut(k)) {
@@ -879,7 +1082,7 @@ impl Game<'_> {
         true
     }
 
-    fn shop_buy(&mut self, cat_index: usize, index: usize) {
+    fn shop_buy(&mut self, cat_index: usize, index: usize, qty: u32) {
         let (entry, currency) = {
             let s = shop();
             let Some(e) = s.cats.get(cat_index).and_then(|c| c.items.get(index)) else {
@@ -887,36 +1090,48 @@ impl Game<'_> {
             };
             (e.clone(), s.currency.clone())
         };
+        let price = entry.price.saturating_mul(qty);
+        let total = entry.count * qty;
         if let Currency::Score(o) = &currency
             && self.score.board.objective(o).is_none()
         {
             self.shop_say(format!("Objective '{o}' belum ada. Buka .shop menu lalu klik emas (mata uang)."));
             return;
         }
-        if !self.shop_pay(&currency, entry.price) {
+        if !self.shop_pay(&currency, price) {
             self.player_menu_sound("minecraft:entity.villager.no");
-            self.shop_say(format!(
-                "Uang tidak cukup: butuh {} {}.",
-                entry.price,
-                cur_name(&currency)
-            ));
+            self.shop_say(format!("Uang tidak cukup: butuh {price} {}.", cur_name(&currency)));
             return;
         }
-        let bought = ItemStack::new(&entry.item, entry.count);
-        if let Some(rest) = self.add_stack_to_inventory(bought) {
+        let id: std::sync::Arc<str> = entry.item.as_str().into();
+        let max = self.res.items().get(&id).map_or(64, |i| i.max_stack).max(1);
+        let (mut given, mut left, mut full) = (0, total, false);
+        while left > 0 {
+            let chunk = left.min(max);
+            match self.add_stack_to_inventory(ItemStack::new(&entry.item, chunk)) {
+                Some(rest) => {
+                    given += chunk - rest.count;
+                    full = true;
+                    break;
+                }
+                None => {
+                    given += chunk;
+                    left -= chunk;
+                }
+            }
+        }
+        if full {
             // No room for all of it: take back what went in and return the money.
-            self.shop_take(&entry.item, entry.count - rest.count);
-            self.shop_refund(&currency, entry.price);
+            self.shop_take(&entry.item, given);
+            self.shop_refund(&currency, price);
             self.player_menu_sound("minecraft:entity.villager.no");
             self.shop_say("Inventori penuh.".to_string());
             return;
         }
         self.player_menu_sound("minecraft:entity.experience_orb.pickup");
         self.shop_say(format!(
-            "Dibeli: {}x {} (-{} {})",
-            entry.count,
+            "Dibeli: {total}x {} (-{price} {})",
             short(&entry.item),
-            entry.price,
             cur_name(&currency)
         ));
         self.shop_refresh();

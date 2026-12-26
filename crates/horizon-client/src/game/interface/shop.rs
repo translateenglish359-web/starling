@@ -60,6 +60,19 @@ enum View {
     Item(usize, usize),
     /// Choose how many of a good to buy.
     Buy(usize, usize),
+    /// Settings: pick an item from the player's inventory.
+    Pick(PickFor),
+}
+
+/// What an item picked from the inventory is for.
+#[derive(Clone, Copy, PartialEq)]
+enum PickFor {
+    /// A new good in a category.
+    Good(usize),
+    /// The icon of a category.
+    Icon(usize),
+    /// The item that is the money.
+    Money,
 }
 
 /// A text the chat is waiting for.
@@ -90,6 +103,8 @@ struct Shop {
     grab: Option<(View, usize)>,
     /// The page of goods shown (28 a page).
     page: usize,
+    /// The item ids of the player's inventory (hotbar first), taken when the picker opens.
+    pick: Vec<Option<String>>,
     /// A delete button waiting for its second click.
     arm: Option<(View, usize)>,
     loaded: bool,
@@ -107,6 +122,7 @@ static SHOP: Mutex<Shop> = Mutex::new(Shop {
     prompt: None,
     grab: None,
     page: 0,
+    pick: Vec::new(),
     arm: None,
     loaded: false,
 });
@@ -132,7 +148,7 @@ fn usable(s: &Shop) -> usize {
 /// Rows of the chest for the current view: goods always use the large chest.
 fn vsize(s: &Shop) -> usize {
     match s.view {
-        View::Cat(_) | View::Items(_) | View::Buy(..) => 54,
+        View::Cat(_) | View::Items(_) | View::Buy(..) | View::Pick(_) => 54,
         _ => s.size,
     }
 }
@@ -431,6 +447,26 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                 &[("Klik untuk kembali ke menu utama.".to_string(), "gray")],
             );
         }
+        View::Pick(_) => {
+            for k in 0..36 {
+                // The chest shows the inventory as the game does: the main rows, then the hotbar.
+                let inv = if k < 27 { 9 + k } else { k - 27 };
+                if let Some(Some(id)) = s.pick.get(inv) {
+                    let mut stack = ItemStack::new(id, 1);
+                    mark(&mut stack);
+                    set_lore(&mut stack, &[("-> Klik untuk memilih".to_string(), "green")]);
+                    slots[k] = Some(stack);
+                }
+            }
+            button_l(
+                &mut slots,
+                49,
+                "minecraft:book",
+                "Pilih barang",
+                &[("Klik barang di inventorimu untuk memilihnya.".to_string(), "gray")],
+            );
+            button(&mut slots, back, "minecraft:arrow", "Kembali".to_string());
+        }
         View::Buy(c, k) => {
             if let Some(e) = s.cats.get(c).and_then(|c| c.items.get(k)) {
                 let total = e.count * s.qty;
@@ -483,7 +519,7 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                 &mut slots,
                 15,
                 "minecraft:emerald",
-                "Klik: pakai item di tangan sebagai uang".to_string(),
+                "Klik: pilih item dari inventori sebagai uang".to_string(),
             );
             button(&mut slots, 16, "minecraft:gold_block", "Tambah uang +1000".to_string());
             button(&mut slots, 22, "minecraft:emerald_block", "Buka toko".to_string());
@@ -506,7 +542,7 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                     &mut slots,
                     10,
                     &c.icon,
-                    "Ganti ikon: pegang item lalu klik".to_string(),
+                    "Ganti ikon: klik lalu pilih dari inventori".to_string(),
                 );
                 button(&mut slots, 12, "minecraft:name_tag", format!("Ganti nama ({})", c.name));
                 button(
@@ -572,7 +608,7 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                 &mut slots,
                 extra,
                 "minecraft:nether_star",
-                "Tambah barang: pegang item lalu klik".to_string(),
+                "Tambah barang: klik lalu pilih dari inventori".to_string(),
             );
             button(&mut slots, back, "minecraft:arrow", "Kembali".to_string());
         }
@@ -602,7 +638,7 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
         }
     }
     // The shop screens have no empty slots: black glass panes with a blank name fill them.
-    if matches!(s.view, View::Shop | View::Cat(_) | View::Buy(..)) {
+    if matches!(s.view, View::Shop | View::Cat(_) | View::Buy(..) | View::Pick(_)) {
         for slot in slots.iter_mut().filter(|s| s.is_none()) {
             let mut pane = ItemStack::new("minecraft:black_stained_glass_pane", 1);
             pane.data_mut().custom_name = Some(text_tag(" ", None));
@@ -620,10 +656,9 @@ enum Act {
     BuyQty(usize, usize, u32),
     Close,
     CurrencyMoney,
-    CurrencyHeld,
+    OpenPick(PickFor),
+    Picked(PickFor, String),
     AddMoney,
-    IconFromHeld(usize),
-    AddFromHeld(usize),
     Count(usize, usize, i32),
     Ask(Prompt, &'static str),
 }
@@ -694,6 +729,7 @@ impl Game<'_> {
             View::Items(c) => format!("Barang: {}", name(c)),
             View::Item(..) => "Atur barang".to_string(),
             View::Buy(..) => "Pilih jumlah".to_string(),
+            View::Pick(_) => "Pilih barang dari inventori".to_string(),
         }
     }
 
@@ -812,6 +848,21 @@ impl Game<'_> {
                         act = Act::Refresh;
                     }
                 }
+                View::Pick(f) => {
+                    if index == back {
+                        s.view = match f {
+                            PickFor::Good(c) => View::Items(c),
+                            PickFor::Icon(c) => View::CatSet(c),
+                            PickFor::Money => View::Home,
+                        };
+                        act = Act::Refresh;
+                    } else if index < 36 {
+                        let inv = if index < 27 { 9 + index } else { index - 27 };
+                        if let Some(Some(id)) = s.pick.get(inv).cloned() {
+                            act = Act::Picked(f, id);
+                        }
+                    }
+                }
                 View::Buy(c, k) => match index {
                     _ if index == back => {
                         s.view = View::Cat(c);
@@ -842,7 +893,7 @@ impl Game<'_> {
                         }
                         11 => Act::Ask(Prompt::Title, "Ketik judul toko baru di chat (ketik batal untuk membatalkan)."),
                         14 => Act::CurrencyMoney,
-                        15 => Act::CurrencyHeld,
+                        15 => Act::OpenPick(PickFor::Money),
                         16 => Act::AddMoney,
                         22 => {
                             s.view = View::Shop;
@@ -896,7 +947,7 @@ impl Game<'_> {
                         s.view = View::Cats;
                         act = Act::Refresh;
                     }
-                    10 => act = Act::IconFromHeld(c),
+                    10 => act = Act::OpenPick(PickFor::Icon(c)),
                     12 => {
                         act = Act::Ask(Prompt::Rename(c), "Ketik nama baru kategori di chat (ketik batal untuk membatalkan).");
                     }
@@ -943,7 +994,7 @@ impl Game<'_> {
                         s.view = View::CatSet(c);
                         act = Act::Refresh;
                     } else if index == extra {
-                        act = Act::AddFromHeld(c);
+                        act = Act::OpenPick(PickFor::Good(c));
                     } else if index == 48 && s.page > 0 {
                         s.page -= 1;
                         act = Act::Refresh;
@@ -1026,15 +1077,6 @@ impl Game<'_> {
                 self.shop_say("Mata uang toko: scoreboard money.".to_string());
                 self.shop_refresh();
             }
-            Act::CurrencyHeld => match self.shop_held() {
-                Some(id) => {
-                    shop().currency = Currency::Item(id.clone());
-                    save(&shop());
-                    self.shop_say(format!("Mata uang toko: item {}.", short(&id)));
-                    self.shop_refresh();
-                }
-                None => self.shop_say("Pegang item di tangan dulu.".to_string()),
-            },
             Act::AddMoney => {
                 let currency = shop().currency.clone();
                 if let Currency::Score(o) = currency {
@@ -1046,43 +1088,63 @@ impl Game<'_> {
                     self.shop_say("Mata uang toko berupa item. Pilih scoreboard money dulu.".to_string());
                 }
             }
-            Act::IconFromHeld(c) => match self.shop_held() {
-                Some(id) => {
-                    if let Some(cat) = shop().cats.get_mut(c) {
-                        cat.icon = id;
+            Act::OpenPick(f) => {
+                let ids = self
+                    .inventory
+                    .iter()
+                    .take(36)
+                    .map(|s| s.as_ref().filter(|s| !is_display(s)).map(|s| s.item.to_string()))
+                    .collect();
+                {
+                    let mut s = shop();
+                    s.pick = ids;
+                    s.view = View::Pick(f);
+                    s.arm = None;
+                    s.grab = None;
+                }
+                self.player_menu_sound("minecraft:ui.button.click");
+                self.shop_refresh();
+            }
+            Act::Picked(f, id) => match f {
+                PickFor::Good(c) => {
+                    {
+                        let mut s = shop();
+                        if let Some(cat) = s.cats.get_mut(c) {
+                            cat.items.push(Entry {
+                                item: id.clone(),
+                                count: 1,
+                                price: 10,
+                            });
+                            let last = (cat.items.len() - 1) / 28;
+                            s.page = last;
+                        }
+                    }
+                    save(&shop());
+                    self.player_menu_sound("minecraft:entity.experience_orb.pickup");
+                    self.shop_say(format!("Ditambah: {} (harga 10). Klik Kembali kalau sudah selesai.", short(&id)));
+                }
+                PickFor::Icon(c) => {
+                    {
+                        let mut s = shop();
+                        if let Some(cat) = s.cats.get_mut(c) {
+                            cat.icon = id;
+                        }
+                        s.view = View::CatSet(c);
                     }
                     save(&shop());
                     self.player_menu_sound("minecraft:ui.button.click");
                     self.shop_refresh();
                 }
-                None => self.shop_say("Pegang item di tangan dulu, lalu buka lagi .shop menu.".to_string()),
-            },
-            Act::AddFromHeld(c) => match self.shop_held() {
-                Some(id) => {
-                    let full = {
+                PickFor::Money => {
+                    {
                         let mut s = shop();
-                        let max = 2000;
-                        match s.cats.get_mut(c) {
-                            Some(cat) if cat.items.len() < max => {
-                                cat.items.push(Entry {
-                                    item: id.clone(),
-                                    count: 1,
-                                    price: 10,
-                                });
-                                false
-                            }
-                            _ => true,
-                        }
-                    };
-                    if full {
-                        self.shop_say("Kategori penuh.".to_string());
-                    } else {
-                        save(&shop());
-                        self.player_menu_sound("minecraft:entity.experience_orb.pickup");
-                        self.shop_refresh();
+                        s.currency = Currency::Item(id.clone());
+                        s.view = View::Home;
                     }
+                    save(&shop());
+                    self.shop_say(format!("Mata uang toko: item {}.", short(&id)));
+                    self.shop_refresh();
                 }
-                None => self.shop_say("Pegang item di tangan dulu, lalu buka lagi .shop menu.".to_string()),
             },
             Act::Count(c, k, delta) => {
                 let item = shop()
@@ -1107,14 +1169,6 @@ impl Game<'_> {
                 self.shop_say(text.to_string());
             }
         }
-    }
-
-    /// The item in hand (its id), if any.
-    fn shop_held(&self) -> Option<String> {
-        self.inventory
-            .get(self.selected)
-            .and_then(|s| s.as_ref())
-            .map(|s| s.item.to_string())
     }
 
     /// Creates the `money` objective when it is missing and shows it on the sidebar.

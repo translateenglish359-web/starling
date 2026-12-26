@@ -99,7 +99,7 @@ static SHOP: Mutex<Shop> = Mutex::new(Shop {
     title: String::new(),
     qty: 1,
     currency: Currency::Score(String::new()),
-    size: 27,
+    size: 36,
     cats: Vec::new(),
     view: View::Shop,
     last_admin: View::Home,
@@ -204,7 +204,9 @@ fn shop() -> std::sync::MutexGuard<'static, Shop> {
                         s.title = t;
                     }
                 } else if let Some(n) = line.strip_prefix("size=") {
-                    s.size = if n.trim() == "54" { 54 } else { 27 };
+                    // The main screen is always the 4-row chest; the old setting is ignored.
+                    let _ = n;
+                    s.size = 36;
                 } else if p.len() == 4 && p[0] == "cat" {
                     cats.push(Category {
                         name: p[1].to_string(),
@@ -228,6 +230,7 @@ fn shop() -> std::sync::MutexGuard<'static, Shop> {
                 s.cats = cats;
             }
         }
+        s.size = 36;
         normalize(&mut s);
     }
     s
@@ -466,13 +469,6 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
                 "minecraft:name_tag",
                 format!("Judul toko: {} - klik untuk ganti", s.title),
             );
-            let big = if size == 54 { "Besar (54)" } else { "Kecil (27)" };
-            button(
-                &mut slots,
-                12,
-                "minecraft:ender_chest",
-                format!("Ukuran chest: {big} - klik untuk ganti"),
-            );
             let money = match &s.currency {
                 Currency::Score(o) => format!("scoreboard {o}"),
                 Currency::Item(i) => format!("item {}", short(i)),
@@ -623,7 +619,6 @@ enum Act {
     Refresh,
     BuyQty(usize, usize, u32),
     Close,
-    Resize,
     CurrencyMoney,
     CurrencyHeld,
     AddMoney,
@@ -846,12 +841,6 @@ impl Game<'_> {
                             Act::Refresh
                         }
                         11 => Act::Ask(Prompt::Title, "Ketik judul toko baru di chat (ketik batal untuk membatalkan)."),
-                        12 => {
-                            s.size = if size == 54 { 27 } else { 54 };
-                            normalize(&mut s);
-                            save(&s);
-                            Act::Resize
-                        }
                         14 => Act::CurrencyMoney,
                         15 => Act::CurrencyHeld,
                         16 => Act::AddMoney,
@@ -1029,12 +1018,6 @@ impl Game<'_> {
             }
             Act::BuyQty(c, k, q) => self.shop_buy(c, k, q),
             Act::Close => self.close_container(),
-            Act::Resize => {
-                // The chest changes its rows: close it and open it again.
-                let view = shop().view;
-                self.close_container();
-                self.open_shop(view);
-            }
             Act::CurrencyMoney => {
                 self.shop_setup_money();
                 shop().currency = Currency::Score("money".to_string());

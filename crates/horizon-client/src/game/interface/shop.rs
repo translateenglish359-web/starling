@@ -13,8 +13,8 @@ use std::sync::Mutex;
 
 /// Where the stand-in chest lives (a cart's key row, so it never counts as a block).
 const SHOP_KEY: (i32, i32, i32) = (i32::MAX - 17, super::minecarts::CART_KEY_Y, i32::MAX);
-/// Starts the name of every shop display stack, so they can be told apart.
-const TAG: &str = "[Toko] ";
+/// Prefix of the display names (none; display stacks carry a marker component instead).
+const TAG: &str = "";
 const FILE: &str = "starling-shop.txt";
 
 #[derive(Clone, PartialEq)]
@@ -88,6 +88,8 @@ struct Shop {
     prompt: Option<Prompt>,
     /// A category or good picked up by a right click, waiting for a place to drop.
     grab: Option<(View, usize)>,
+    /// The page of goods shown (28 a page).
+    page: usize,
     /// A delete button waiting for its second click.
     arm: Option<(View, usize)>,
     loaded: bool,
@@ -104,6 +106,7 @@ static SHOP: Mutex<Shop> = Mutex::new(Shop {
     holder: String::new(),
     prompt: None,
     grab: None,
+    page: 0,
     arm: None,
     loaded: false,
 });
@@ -126,15 +129,19 @@ fn usable(s: &Shop) -> usize {
     s.size - 2
 }
 
+/// Rows of the chest for the current view: goods always use the large chest.
+fn vsize(s: &Shop) -> usize {
+    match s.view {
+        View::Cat(_) | View::Items(_) | View::Buy(..) => 54,
+        _ => s.size,
+    }
+}
+
 /// Main-screen slots taken by the info book and the close button.
 fn reserved(s: &Shop, i: usize) -> bool {
     i == 4 || i == s.size - 5
 }
 
-/// How many goods fit in a category (seven columns, the edges stay empty).
-fn cap(s: &Shop) -> usize {
-    7 * (s.size / 9 - 2)
-}
 
 /// The chest slot of the n-th good.
 fn item_slot(n: usize) -> usize {
@@ -144,7 +151,7 @@ fn item_slot(n: usize) -> usize {
 /// The good that sits on a chest slot.
 fn slot_item(slot: usize) -> Option<usize> {
     let (r, c) = (slot / 9, slot % 9);
-    (r >= 1 && (1..=7).contains(&c)).then(|| (r - 1) * 7 + c - 1)
+    ((1..=4).contains(&r) && (1..=7).contains(&c)).then(|| (r - 1) * 7 + c - 1)
 }
 
 /// A free main-screen slot, the middle row first.
@@ -255,20 +262,46 @@ fn cat_at(s: &Shop, slot: usize) -> Option<usize> {
     s.cats.iter().position(|c| c.slot == slot)
 }
 
+/// A text component: plain text, not italic, with an optional colour.
+fn text_tag(text: &str, color: Option<&str>) -> Tag {
+    let mut parts = vec![
+        ("text", Tag::String(text.into())),
+        ("italic", Tag::Byte(0)),
+    ];
+    if let Some(c) = color {
+        parts.push(("color", Tag::String(c.into())));
+    }
+    Tag::compound(parts)
+}
+
+/// Marks a stack as a shop display stack.
+fn mark(stack: &mut ItemStack) {
+    stack.data_mut().set_other(
+        "minecraft:custom_data",
+        Some(Tag::compound([("starling_shop", Tag::Byte(1))])),
+    );
+}
+
+/// Description lines under a name: (text, colour).
+fn set_lore(stack: &mut ItemStack, lines: &[(String, &str)]) {
+    let list = lines.iter().map(|(t, c)| text_tag(t, Some(c))).collect();
+    stack
+        .data_mut()
+        .set_other("minecraft:lore", Some(Tag::List(list)));
+}
+
 fn named(item: &str, count: u32, name: String) -> ItemStack {
     let mut stack = ItemStack::new(item, count);
-    stack.data_mut().custom_name = Some(Tag::String(name.as_str().into()));
+    stack.data_mut().custom_name = Some(text_tag(&name, Some("yellow")));
+    mark(&mut stack);
     stack
 }
 
 fn is_display(stack: &ItemStack) -> bool {
     stack
         .data()
-        .and_then(|d| d.custom_name.as_ref())
-        .is_some_and(|t| match t {
-            Tag::String(s) => String::from_utf16_lossy(&s.0).starts_with(TAG),
-            _ => false,
-        })
+        .and_then(|d| d.other("minecraft:custom_data"))
+        .is_some_and(|t| t.get("starling_shop").is_some())
 }
 
 fn cur_name(c: &Currency) -> &str {
@@ -276,6 +309,43 @@ fn cur_name(c: &Currency) -> &str {
         Currency::Item(i) => short(i),
         Currency::Score(o) => o,
     }
+}
+
+/// A button with a name and description lines.
+fn button_l(slots: &mut [Option<ItemStack>], at: usize, item: &str, name: &str, lore: &[(String, &str)]) {
+    if let Some(slot) = slots.get_mut(at) {
+        let mut stack = named(item, 1, name.to_string());
+        set_lore(&mut stack, lore);
+        *slot = Some(stack);
+    }
+}
+
+/// The page arrows of a list of goods (slots 48 and 50 of the large chest).
+fn nav(slots: &mut [Option<ItemStack>], s: &Shop, total: usize) {
+    if s.page > 0 {
+        let lore = [("Klik untuk ke halaman sebelumnya.".to_string(), "gray")];
+        button_l(slots, 48, "minecraft:arrow", "Halaman sebelumnya", &lore);
+    }
+    if (s.page + 1) * 28 < total {
+        let lore = [("Klik untuk ke halaman berikutnya.".to_string(), "gray")];
+        button_l(slots, 50, "minecraft:arrow", "Halaman berikutnya", &lore);
+    }
+}
+
+/// A good as the shop shows it: the item's own name, with the price underneath.
+fn good_stack(e: &Entry, c: &Currency) -> ItemStack {
+    let mut stack = ItemStack::new(&e.item, e.count);
+    mark(&mut stack);
+    set_lore(
+        &mut stack,
+        &[
+            (format!("Harga: {} {}", e.price, cur_name(c)), "yellow"),
+            (format!("Jumlah: {}", e.count), "gray"),
+            (String::new(), "gray"),
+            ("-> Klik untuk beli".to_string(), "green"),
+        ],
+    );
+    stack
 }
 
 /// A button: an item with a name.
@@ -287,7 +357,7 @@ fn button(slots: &mut [Option<ItemStack>], at: usize, item: &str, name: String) 
 
 /// What the chest shows for the current view.
 fn build(s: &Shop) -> Vec<Option<ItemStack>> {
-    let size = s.size;
+    let size = vsize(s);
     let (back, extra, max) = (size - 1, size - 2, usable(s));
     let mut slots: Vec<Option<ItemStack>> = vec![None; size];
     let sure = |view: View, slot: usize, text: &str| {
@@ -309,32 +379,54 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
     match s.view {
         View::Shop => {
             for c in &s.cats {
-                button(
+                button_l(
                     &mut slots,
                     c.slot,
                     &c.icon,
-                    format!("{} ({} item)", c.name, c.items.len()),
+                    &c.name,
+                    &[
+                        ("Item interaktif".to_string(), "gray"),
+                        (String::new(), "gray"),
+                        (format!("{} barang di kategori ini", c.items.len()), "gray"),
+                        (String::new(), "gray"),
+                        ("-> Klik untuk lihat".to_string(), "green"),
+                    ],
                 );
             }
-            button(
+            button_l(
                 &mut slots,
                 4,
                 "minecraft:book",
-                format!("{} - pilih kategori, klik barang untuk beli", s.title),
+                &s.title,
+                &[
+                    ("Informasi".to_string(), "gray"),
+                    (String::new(), "gray"),
+                    ("Pilih kategori untuk melihat barang.".to_string(), "gray"),
+                    (format!("Semua dibeli dengan {}.", cur_name(&s.currency)), "gray"),
+                ],
             );
-            button(&mut slots, size - 5, "minecraft:barrier", "Tutup".to_string());
+            button_l(
+                &mut slots,
+                size - 5,
+                "minecraft:barrier",
+                "Tutup",
+                &[("Klik untuk menutup toko.".to_string(), "gray")],
+            );
         }
         View::Cat(c) => {
             if let Some(c) = s.cats.get(c) {
-                for (i, e) in c.items.iter().take(cap(s)).enumerate() {
-                    let at = item_slot(i);
-                    button(&mut slots, at, &e.item, good(e));
-                    if let Some(Some(st)) = slots.get_mut(at) {
-                        st.count = e.count;
-                    }
+                for (n, e) in c.items.iter().enumerate().skip(s.page * 28).take(28) {
+                    slots[item_slot(n - s.page * 28)] = Some(good_stack(e, &s.currency));
                 }
+                nav(&mut slots, s, c.items.len());
             }
-            button(&mut slots, size - 5, "minecraft:compass", "Menu utama".to_string());
+            button_l(
+                &mut slots,
+                size - 5,
+                "minecraft:compass",
+                "Menu utama",
+                &[("Klik untuk kembali ke menu utama.".to_string(), "gray")],
+            );
         }
         View::Buy(c, k) => {
             if let Some(e) = s.cats.get(c).and_then(|c| c.items.get(k)) {
@@ -470,14 +562,15 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
         }
         View::Items(c) => {
             if let Some(c) = s.cats.get(c) {
-                for (i, e) in c.items.iter().take(cap(s)).enumerate() {
+                for (i, e) in c.items.iter().enumerate().skip(s.page * 28).take(28) {
                     let name = if s.grab == Some((s.view, i)) {
                         format!("[DIPEGANG] {} - klik tempat tujuan", good(e))
                     } else {
                         format!("{} - klik: atur, klik kanan: pindah", good(e))
                     };
-                    button(&mut slots, item_slot(i), &e.item, name);
+                    button(&mut slots, item_slot(i - s.page * 28), &e.item, name);
                 }
+                nav(&mut slots, s, c.items.len());
             }
             button(
                 &mut slots,
@@ -512,6 +605,15 @@ fn build(s: &Shop) -> Vec<Option<ItemStack>> {
             button(&mut slots, back, "minecraft:arrow", "Kembali".to_string());
         }
     }
+    // The shop screens have no empty slots: black glass panes with a blank name fill them.
+    if matches!(s.view, View::Shop | View::Cat(_) | View::Buy(..)) {
+        for slot in slots.iter_mut().filter(|s| s.is_none()) {
+            let mut pane = ItemStack::new("minecraft:black_stained_glass_pane", 1);
+            pane.data_mut().custom_name = Some(text_tag(" ", None));
+            mark(&mut pane);
+            *slot = Some(pane);
+        }
+    }
     slots
 }
 
@@ -529,7 +631,6 @@ enum Act {
     AddFromHeld(usize),
     Count(usize, usize, i32),
     Ask(Prompt, &'static str),
-    Say(&'static str),
 }
 
 impl Game<'_> {
@@ -544,7 +645,7 @@ impl Game<'_> {
 
     /// Rows of the shop's chest.
     pub(super) fn shop_rows(&self) -> usize {
-        shop().size / 9
+        vsize(&shop()) / 9
     }
 
     /// The scoreboard name the player's money is under: the account name, or `Player` when that
@@ -602,6 +703,14 @@ impl Game<'_> {
     }
 
     fn shop_refresh(&mut self) {
+        {
+            // A page past the last one (after a delete) goes back to the last.
+            let mut s = shop();
+            if let View::Cat(c) | View::Items(c) = s.view {
+                let n = s.cats.get(c).map_or(0, |c| c.items.len());
+                s.page = s.page.min(n.saturating_sub(1) / 28);
+            }
+        }
         let slots = build(&shop());
         self.world.block_entities.insert(
             SHOP_KEY,
@@ -616,6 +725,7 @@ impl Game<'_> {
             s.view = view;
             s.arm = None;
             s.grab = None;
+            s.page = 0;
             if !matches!(view, View::Shop | View::Cat(_) | View::Buy(..)) {
                 s.last_admin = view;
             }
@@ -669,7 +779,7 @@ impl Game<'_> {
     fn shop_click(&mut self, index: usize, right: bool) {
         let act = {
             let mut s = shop();
-            let size = s.size;
+            let size = vsize(&s);
             let (back, extra, max) = (size - 1, size - 2, usable(&s));
             let view = s.view;
             let armed = s.arm.take() == Some((view, index));
@@ -683,15 +793,25 @@ impl Game<'_> {
                         act = Act::Close;
                     } else if let Some(c) = cat_at(&s, index) {
                         s.view = View::Cat(c);
+                        s.page = 0;
                         act = Act::Refresh;
                     }
                 }
                 View::Cat(c) => {
-                    let len = s.cats.get(c).map_or(0, |c| c.items.len().min(cap(&s)));
+                    let len = s.cats.get(c).map_or(0, |c| c.items.len());
                     if index == size - 5 {
                         s.view = View::Shop;
                         act = Act::Refresh;
-                    } else if let Some(i) = slot_item(index).filter(|i| *i < len) {
+                    } else if index == 48 && s.page > 0 {
+                        s.page -= 1;
+                        act = Act::Refresh;
+                    } else if index == 50 && (s.page + 1) * 28 < len {
+                        s.page += 1;
+                        act = Act::Refresh;
+                    } else if let Some(i) = slot_item(index)
+                        .map(|i| i + s.page * 28)
+                        .filter(|i| *i < len)
+                    {
                         s.qty = 1;
                         s.view = View::Buy(c, i);
                         act = Act::Refresh;
@@ -727,14 +847,10 @@ impl Game<'_> {
                         }
                         11 => Act::Ask(Prompt::Title, "Ketik judul toko baru di chat (ketik batal untuk membatalkan)."),
                         12 => {
-                            if size == 54 && s.cats.iter().any(|c| c.items.len() > 7) {
-                                Act::Say("Ada kategori berisi lebih dari 7 barang; kurangi dulu.")
-                            } else {
-                                s.size = if size == 54 { 27 } else { 54 };
-                                normalize(&mut s);
-                                save(&s);
-                                Act::Resize
-                            }
+                            s.size = if size == 54 { 27 } else { 54 };
+                            normalize(&mut s);
+                            save(&s);
+                            Act::Resize
                         }
                         14 => Act::CurrencyMoney,
                         15 => Act::CurrencyHeld,
@@ -801,6 +917,7 @@ impl Game<'_> {
                     }
                     16 => {
                         s.view = View::Items(c);
+                        s.page = 0;
                         act = Act::Refresh;
                     }
                     22 => {
@@ -838,8 +955,16 @@ impl Game<'_> {
                         act = Act::Refresh;
                     } else if index == extra {
                         act = Act::AddFromHeld(c);
-                    } else if let Some(i) = slot_item(index) {
-                        let len = s.cats.get(c).map_or(0, |c| c.items.len().min(cap(&s)));
+                    } else if index == 48 && s.page > 0 {
+                        s.page -= 1;
+                        act = Act::Refresh;
+                    } else if index == 50
+                        && (s.page + 1) * 28 < s.cats.get(c).map_or(0, |c| c.items.len())
+                    {
+                        s.page += 1;
+                        act = Act::Refresh;
+                    } else if let Some(i) = slot_item(index).map(|i| i + s.page * 28) {
+                        let len = s.cats.get(c).map_or(0, |c| c.items.len());
                         let held = s.grab.filter(|g| g.0 == view).map(|g| g.1);
                         match held {
                             Some(g) if g < len => {
@@ -953,7 +1078,7 @@ impl Game<'_> {
                 Some(id) => {
                     let full = {
                         let mut s = shop();
-                        let max = cap(&s);
+                        let max = 2000;
                         match s.cats.get_mut(c) {
                             Some(cat) if cat.items.len() < max => {
                                 cat.items.push(Entry {
@@ -998,7 +1123,6 @@ impl Game<'_> {
                 self.close_container();
                 self.shop_say(text.to_string());
             }
-            Act::Say(text) => self.shop_say(text.to_string()),
         }
     }
 

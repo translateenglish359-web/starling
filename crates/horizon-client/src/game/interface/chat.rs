@@ -1377,7 +1377,11 @@ impl Game<'_> {
         }
         self.ui.chat.add_recent(&message);
         // The shop menu waits for a name or a price: the next plain chat line is it.
-        if !message.starts_with('.') && !message.starts_with('/') && self.shop_prompt(&message) {
+        if self.remote.is_none()
+            && !message.starts_with('.')
+            && !message.starts_with('/')
+            && self.shop_prompt(&message)
+        {
             return;
         }
         // Freelook on and off: the camera starts where the player looks.
@@ -1508,8 +1512,14 @@ impl Game<'_> {
             self.system_message(Text::literal(format!("RGB (XP, inventory, outline): {state}")));
             return;
         }
+        // Profile panel and Clear Drop: `.rank`, `.profil`, `.cleardrop`.
+        if self.profile_command(&message) {
+            return;
+        }
         // Chest shop: `.shop` opens it, `.shop menu` is its settings.
-        if let Some(rest) = message.strip_prefix(".shop") {
+        if self.remote.is_none()
+            && let Some(rest) = message.strip_prefix(".shop")
+        {
             if rest.is_empty() || rest.starts_with(' ') {
                 self.shop_command(rest);
                 return;

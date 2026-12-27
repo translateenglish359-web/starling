@@ -4,6 +4,7 @@ use super::*;
 
 impl Game<'_> {
     pub(super) fn tick_items(&mut self) {
+        self.profile_tick();
         let mut round = self.item_update_round();
         self.tick_dropped_items(&mut round);
         horizon_threads::work::clear_work();

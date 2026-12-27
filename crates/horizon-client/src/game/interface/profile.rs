@@ -95,7 +95,7 @@ impl Game<'_> {
     /// Once a tick: the countdown of Clear Drop and, now and then, the numbers of the panel.
     pub(super) fn starling_profile_tick(&mut self) {
         // A server owns its own items.
-        if self.remote.is_some() {
+        if !self.has_singleplayer_server() {
             return;
         }
         let (refresh, fire, warn) = {
@@ -147,7 +147,7 @@ impl Game<'_> {
     /// `.rank`, `.profil` and `.cleardrop` from the chat. True when the line was one of them.
     pub(super) fn starling_profile_command(&mut self, message: &str) -> bool {
         // Own world only: on a server the line goes to the server as it is.
-        if self.remote.is_some() {
+        if !self.has_singleplayer_server() {
             return false;
         }
         let (word, arg) = match message.split_once(' ') {
@@ -202,7 +202,7 @@ impl Game<'_> {
     /// The profile panel, top right.
     pub(super) fn starling_draw_profile(&self, batch: &mut HudBatch) {
         // Own world only: a server draws its own panels.
-        if self.remote.is_some() {
+        if !self.has_singleplayer_server() {
             return;
         }
         let p = profile();

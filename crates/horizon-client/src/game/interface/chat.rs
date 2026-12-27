@@ -1377,7 +1377,7 @@ impl Game<'_> {
         }
         self.ui.chat.add_recent(&message);
         // The shop menu waits for a name or a price: the next plain chat line is it.
-        if self.remote.is_none()
+        if self.has_singleplayer_server()
             && !message.starts_with('.')
             && !message.starts_with('/')
             && self.shop_prompt(&message)
@@ -1517,7 +1517,7 @@ impl Game<'_> {
             return;
         }
         // Chest shop: `.shop` opens it, `.shop menu` is its settings.
-        if self.remote.is_none()
+        if self.has_singleplayer_server()
             && let Some(rest) = message.strip_prefix(".shop")
         {
             if rest.is_empty() || rest.starts_with(' ') {

@@ -743,3 +743,43 @@ pub fn display_rotation() -> i32 {
     })
     .unwrap_or(0)
 }
+
+/// Plays a sound file of the player's own with Android's `MediaPlayer`; no file, no sound.
+/// A new one stops the one before.
+pub fn play_sound(file: &str) {
+    thread_local! {
+        static PLAYER: RefCell<Option<GlobalRef>> = const { RefCell::new(None) };
+    }
+    let Ok(path) = std::env::current_dir().map(|d| d.join(file)) else {
+        return;
+    };
+    if !path.is_file() {
+        return;
+    }
+    let _ = with_context(|env, _activity| {
+        PLAYER.with(|slot| {
+            if let Some(old) = slot.borrow_mut().take() {
+                env.call_method(old.as_obj(), "release", "()V", &[])?;
+            }
+            let player = env.new_object("android/media/MediaPlayer", "()V", &[])?;
+            let name = JObject::from(env.new_string(path.to_string_lossy())?);
+            let started = env
+                .call_method(
+                    &player,
+                    "setDataSource",
+                    "(Ljava/lang/String;)V",
+                    &[JValue::Object(&name)],
+                )
+                .and_then(|_| env.call_method(&player, "prepare", "()V", &[]))
+                .and_then(|_| env.call_method(&player, "start", "()V", &[]));
+            if started.is_err() {
+                // Not a sound Android can read.
+                env.exception_clear()?;
+                env.call_method(&player, "release", "()V", &[])?;
+            } else {
+                *slot.borrow_mut() = Some(env.new_global_ref(&player)?);
+            }
+            Ok(())
+        })
+    });
+}

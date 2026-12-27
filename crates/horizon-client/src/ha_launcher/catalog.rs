@@ -1739,7 +1739,7 @@ impl Catalog {
             && items.is_empty()
             && self.config.shader_source == crate::ha_launcher::shader_catalog::Origin::Horizon
         {
-            "No Horizon shader packs match this search. Try another query or import a .hshader."
+            "No Rex shader packs match this search. Try another query or import a .hshader."
                 .into()
         } else if self.page == Page::Mods
             && self.config.mod_source == crate::ha_launcher::shader_catalog::Origin::Modrinth
@@ -1750,7 +1750,7 @@ impl Catalog {
             )
         } else if self.page == Page::Mods {
             format!(
-                "{} Horizon mods available (playhorizon.dev/mods) - select Install to download",
+                "{} Rex mods available - select Install to download",
                 items.len()
             )
         } else {
@@ -1895,7 +1895,7 @@ impl Catalog {
         let status = match (project.kind, project.source) {
             (Kind::Shader, browser::SourceId::Modrinth) => "Downloading shader pack ZIP...",
             (Kind::Mod, browser::SourceId::Modrinth) => "Downloading and porting Modrinth mod...",
-            (Kind::Mod, _) => "Downloading Horizon mod package...",
+            (Kind::Mod, _) => "Downloading Rex mod package...",
             _ => "Checking compatibility and downloading...",
         };
         self.job(status, move || {

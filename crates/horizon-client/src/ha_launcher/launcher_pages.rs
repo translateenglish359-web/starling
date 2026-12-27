@@ -1827,7 +1827,8 @@ impl Launcher {
                     .enriched_summaries
                     .get(&p.id)
                     .map_or(p.summary.as_str(), String::as_str);
-                let summary = ui.fit_text(Face::Regular, 12.5, rich_summary, text_max);
+                let shown = rich_summary.replace("Horizon", "Rex");
+                let summary = ui.fit_text(Face::Regular, 12.5, &shown, text_max);
                 ui.text(
                     Face::SemiBold,
                     15.0,
@@ -6871,6 +6872,7 @@ impl Launcher {
             }
             Some(Action::Mascot) => {
                 MASCOT_TAP.with(|t| t.set(Some(std::time::Instant::now())));
+                crate::ha_launcher::platform::play_sound("maskot.mp3");
                 MASCOT_TAPS.with(|n| n.set(n.get().wrapping_add(1)));
                 MESSAGE.with(|m| *m.borrow_mut() = None);
             }

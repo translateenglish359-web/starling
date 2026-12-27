@@ -205,13 +205,13 @@ pub fn load(root: &ResourceSource) -> Vec<Rule> {
         .filter_map(|path| {
             let bytes = root
                 .read(&path)
-                .map_err(|e| log::warn!("Horizon: connected textures {path}: {e}"))
+                .map_err(|e| log::warn!("Rex: connected textures {path}: {e}"))
                 .ok()?;
             // Java's `Properties.load(InputStream)` reads ISO-8859-1; UTF-8 when it is valid.
             let text = String::from_utf8(bytes)
                 .unwrap_or_else(|e| e.into_bytes().iter().map(|&b| char::from(b)).collect());
             Rule::parse(&path, &Properties::parse(&text))
-                .map_err(|e| log::warn!("Horizon: connected textures {path}: {e}"))
+                .map_err(|e| log::warn!("Rex: connected textures {path}: {e}"))
                 .ok()
                 .flatten()
         })

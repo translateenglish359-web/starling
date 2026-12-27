@@ -57,7 +57,7 @@ fn parse(json: &str) -> (Vec<Arc<AuthSession>>, Vec<String>) {
             _ => {
                 // Reasons are deliberately fixed text: never log session contents or tokens.
                 log::warn!(
-                    "Horizon: splitscreen: {name} is offline; sign in again in the launcher."
+                    "Rex: splitscreen: {name} is offline; sign in again in the launcher."
                 );
                 unavailable.push(name.to_owned());
             }

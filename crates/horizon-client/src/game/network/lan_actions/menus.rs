@@ -239,7 +239,7 @@ impl Game<'_> {
                 let mut data = data.unwrap_or_default();
                 if data.len() > horizon_protocol::menu_extra::MAX_DATA {
                     log::warn!(
-                        "Horizon: {block}'s menu extra data ({} bytes) is past {} bytes; sent without it",
+                        "Rex: {block}'s menu extra data ({} bytes) is past {} bytes; sent without it",
                         data.len(),
                         horizon_protocol::menu_extra::MAX_DATA
                     );

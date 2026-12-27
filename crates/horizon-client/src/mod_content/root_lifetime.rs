@@ -77,7 +77,7 @@ pub(super) fn prune_roots(roots: &Path, current: &Path, keep: std::time::Duratio
         };
         if let Err(e) = removed {
             log::warn!(
-                "Horizon: an old mod content root stays: {}: {e}",
+                "Rex: an old mod content root stays: {}: {e}",
                 path.display()
             );
         }

@@ -197,7 +197,7 @@ pub fn load_from(
                 (source.read(&file).ok()).and_then(|bytes| crate::hud::decode_bytes(&bytes).ok())
                 && let Some(atlas) = ArmorAtlas::read(shape, w, h, &rgba)
             {
-                log::info!("Horizon: {texture} is a pack's custom armour, picked by dye colour");
+                log::info!("Rex: {texture} is a pack's custom armour, picked by dye colour");
                 atlases.insert(texture, atlas);
             }
         }

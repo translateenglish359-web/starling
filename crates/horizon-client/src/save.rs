@@ -202,7 +202,7 @@ impl SessionLock {
             // A filesystem without file locks (Android's shared storage): the world opens
             // unlocked, as vanilla's DirectoryLock does where locking is unsupported.
             Err(fs::TryLockError::Error(e)) => log::warn!(
-                "Horizon: {} cannot be locked ({e}); opening it unlocked",
+                "Rex: {} cannot be locked ({e}); opening it unlocked",
                 world.display()
             ),
         }
@@ -1484,7 +1484,7 @@ pub fn encode_with(
                 Some(tag) => Some((start.name.as_str().into(), tag)),
                 None => {
                     log::warn!(
-                        "Horizon: structure start {} not saved: one of its pieces cannot be",
+                        "Rex: structure start {} not saved: one of its pieces cannot be",
                         start.name
                     );
                     None
@@ -2171,7 +2171,7 @@ fn resolve_poi(
             .transpose()
         })
         .unwrap_or_else(|e| {
-            log::warn!("Horizon: could not read the poi record of chunk {x} {z}: {e}");
+            log::warn!("Rex: could not read the poi record of chunk {x} {z}: {e}");
             None
         });
     let tag = match (encode_poi(chunk, tables, professions.as_deref()), old) {
@@ -3300,7 +3300,7 @@ pub mod later {
                             Job::Bytes(bytes) => super::write_file_now(&path, &bytes),
                         };
                         if let Err(e) = written {
-                            log::warn!("Horizon: could not save {}: {e}", path.display());
+                            log::warn!("Rex: could not save {}: {e}", path.display());
                         }
                         let q = queue_state();
                         if let Ok(mut pending) = q.pending.lock()
@@ -5186,7 +5186,7 @@ impl<G: ChunkGenerator> ChunkGenerator for Persistent<G> {
             .save
             .save_protos(saved, self.registry.registry, &self.biomes)
         {
-            log::warn!("Horizon: failed to save proto chunks: {e}");
+            log::warn!("Rex: failed to save proto chunks: {e}");
         }
     }
     fn save_finished(&self, mut chunk: Chunk) {
@@ -5200,7 +5200,7 @@ impl<G: ChunkGenerator> ChunkGenerator for Persistent<G> {
             .save_later(&[Arc::new(chunk)], self.registry.registry, &self.biomes)
             .and_then(|_| self.save.save_entities_later(vec![(key, entities)]));
         if let Err(e) = saved {
-            log::warn!("Horizon: failed to save chunk {} {}: {e}", key.0, key.1);
+            log::warn!("Rex: failed to save chunk {} {}: {e}", key.0, key.1);
         }
     }
     fn decorates(&self) -> bool {

@@ -48,7 +48,7 @@ impl Game<'_> {
             return Ok(1);
         }
         self.save_game().map_err(|e| {
-            log::error!("Horizon: /save-all: {e}");
+            log::error!("Rex: /save-all: {e}");
             err("commands.save.failed", &[])
         })?;
         self.feedback(Text::translate("commands.save.success", &[]));
@@ -60,7 +60,7 @@ impl Game<'_> {
         match self.save_game() {
             Ok(()) => Text::translate("commands.save.success", &[]),
             Err(e) => {
-                log::error!("Horizon: /save-all: {e}");
+                log::error!("Rex: /save-all: {e}");
                 Text::translate("commands.save.failed", &[]).with_color(horizon_client::text::RED)
             }
         }

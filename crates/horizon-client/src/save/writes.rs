@@ -143,7 +143,7 @@ impl SaveDir {
                     let result = write_region_records(&root, cache, folder, &records);
                     if let Err(e) = &result {
                         let message = format!("failed to write {folder} files: {e}");
-                        log::warn!("Horizon: {message}");
+                        log::warn!("Rex: {message}");
                         *outstanding.error.lock().unwrap() = Some(message);
                         // `reportChunkSaveFailure` for each chunk of the batch.
                         for (k, _, _) in &batch {

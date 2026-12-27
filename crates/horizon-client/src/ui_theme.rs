@@ -740,7 +740,7 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     let top = (ui.h - block) / 2.0;
     // Starling's name on its own app (Android), Horizon's everywhere else.
     let (name, tagline) = if cfg!(target_os = "android") {
-        ("Starling", "Minecraft on Android, in Rust")
+        ("Rex Preview", "Minecraft on Android, in Rust")
     } else {
         ("Horizon", "Rust based minecraft client")
     };
@@ -837,7 +837,7 @@ mod tests {
             },
         );
         let mut ui = Ui::new(&atlas, &mut first, (-1., -1.));
-        ui.text(Face::Regular, 16., 10., 10., color::text(), "Starling");
+        ui.text(Face::Regular, 16., 10., 10., color::text(), "Rex");
         ui.finish();
         let before = first.patches.clone();
         let mut second = HudBatch::new(
@@ -884,7 +884,7 @@ mod tests {
             },
         );
         let mut ui = Ui::new(&atlas, &mut third, (-1., -1.));
-        ui.text(Face::Regular, 16., 10., 10., color::text(), "Starling");
+        ui.text(Face::Regular, 16., 10., 10., color::text(), "Rex");
         ui.finish();
         assert!(third.patches.is_empty());
     }

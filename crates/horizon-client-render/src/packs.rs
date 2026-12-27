@@ -736,7 +736,7 @@ impl DirectoryValidator {
                 // `ConfigEntry.parse` throws on an unterminated type, and
                 // `parseValidator` then keeps no entry at all.
                 log::error!(
-                    "Horizon: {}: unterminated type in {line:?}",
+                    "Rex: {}: unterminated type in {line:?}",
                     config.display()
                 );
                 return Self::default();
@@ -744,14 +744,14 @@ impl DirectoryValidator {
             match kind {
                 "prefix" => prefixes.push(pattern.to_owned()),
                 "glob" | "regex" => log::warn!(
-                    "Horizon: {}: {kind} entry {pattern:?} is not supported and allows nothing",
+                    "Rex: {}: {kind} entry {pattern:?} is not supported and allows nothing",
                     config.display()
                 ),
                 _ => {
                     // An unsupported type throws in `parse`, as an unterminated
                     // one does: the whole file then allows no link.
                     log::error!(
-                        "Horizon: {}: unsupported type in {line:?}",
+                        "Rex: {}: unsupported type in {line:?}",
                         config.display()
                     );
                     return Self::default();
@@ -1231,7 +1231,7 @@ fn build_overlay_uncached(
             Ok(()) => Ok(()),
             Err(e) if e.kind() == io::ErrorKind::FileTooLarge => Err(e),
             Err(e) => {
-                log::warn!("Horizon: skipping unreadable pack entry {inner}: {e}");
+                log::warn!("Rex: skipping unreadable pack entry {inner}: {e}");
                 let _ = fs::remove_file(target);
                 Ok(())
             }

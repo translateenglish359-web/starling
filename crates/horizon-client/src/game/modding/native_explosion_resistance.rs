@@ -76,7 +76,7 @@ impl Game<'_> {
         };
         let ms = started.elapsed().as_secs_f32() * 1000.0;
         if self.options.spikes.is_some_and(|threshold| ms > threshold) {
-            log::info!("Horizon: slow mod explosion resistance read {ms:.1} ms ({count} cells)");
+            log::info!("Rex: slow mod explosion resistance read {ms:.1} ms ({count} cells)");
         }
         Ok(out)
     }

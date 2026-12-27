@@ -449,7 +449,7 @@ impl ModelLibrary {
         }
         let loaded = self.read_obj(model, mtl);
         if let Err(message) = &loaded {
-            log::warn!("Horizon: obj model {label} ({model}): {message}");
+            log::warn!("Rex: obj model {label} ({model}): {message}");
         }
         let loaded = loaded.ok().map(Arc::new);
         cache.insert(key, loaded.clone());
@@ -477,7 +477,7 @@ impl ModelLibrary {
             Some(location) => match assets.read_text(&location) {
                 Some(text) => parse_mtl(&text),
                 None => {
-                    log::warn!("Horizon: obj material file {location} not found");
+                    log::warn!("Rex: obj material file {location} not found");
                     BTreeMap::new()
                 }
             },

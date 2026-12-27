@@ -79,7 +79,7 @@ pub(super) fn resolve(index: u32, biome: &BiomeInfo, x: f64, z: f64) -> u32 {
                 .warned
                 .swap(true, std::sync::atomic::Ordering::Relaxed)
             {
-                log::warn!("Horizon: colour resolver {index} panicked; using white");
+                log::warn!("Rex: colour resolver {index} panicked; using white");
             }
             0xFF_FFFF
         }
@@ -211,7 +211,7 @@ impl MeshTables {
             info.tint_count = layers.len().min(usize::from(u8::MAX)) as u8;
         }
         for block in by_block.keys().filter(|b| !found.contains(b.as_str())) {
-            log::warn!("Horizon: a block tint source names {block}, which no block is");
+            log::warn!("Rex: a block tint source names {block}, which no block is");
         }
         self.mod_tints = mod_tints;
         Ok(())

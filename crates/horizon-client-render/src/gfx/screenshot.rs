@@ -105,7 +105,7 @@ impl PendingScreenshot {
                     log::info!("Saved HDR screenshot to {}", path.display());
                     hdr_path = Some(path);
                 }
-                Err(e) => log::warn!("Horizon renderer: HDR screenshot {}: {e}", path.display()),
+                Err(e) => log::warn!("Rex renderer: HDR screenshot {}: {e}", path.display()),
             }
         }
         let mut encoder = png::Encoder::new(

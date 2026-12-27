@@ -417,7 +417,7 @@ fn download(build: &Build, version: &str, shared: &Mutex<Shared>) -> Result<Stri
         ));
     }
     if about["version"].as_str() != Some(version) {
-        return Err(format!("That build is not for Starling {version}."));
+        return Err(format!("That build is not for Rex {version}."));
     }
     let want = about["sha256"].as_str().unwrap_or_default().to_owned();
     if want.len() != 64 {
@@ -589,7 +589,7 @@ fn fetch_library(
         })();
         quiet = if on_disk(part) > have { 0 } else { quiet + 1 };
         if let Err(e) = tried {
-            log::warn!("Horizon: the compiled game stopped downloading ({e}); trying again");
+            log::warn!("Rex: the compiled game stopped downloading ({e}); trying again");
             if quiet >= QUIET_TRIES {
                 return Err(e);
             }
@@ -745,7 +745,7 @@ fn compile_from_store(
     };
     let Some(own) = own_build() else {
         return Ok(FromStore::NotHere(
-            "This Starling doesn't say its build, so the mod store can't serve it.".into(),
+            "This Rex doesn't say its build, so the mod store can't serve it.".into(),
         ));
     };
     let StoreWanted { mods: wanted, old } = store_wanted()?;
@@ -812,7 +812,7 @@ fn compile_from_store(
             (build, have)
         }
         store::Plan::Fails { id, error } if error.contains(WHOLE_GAME) => {
-            log::warn!("Horizon: {id} needs the whole-game Compile: {error}");
+            log::warn!("Rex: {id} needs the whole-game Compile: {error}");
             return Ok(FromStore::NotHere(format!(
                 "{id} can't be compiled on this Starling yet (it needs the whole-game Compile). \
                  Turn it off on the Mods page to compile the others."
@@ -1009,7 +1009,7 @@ fn native_libs_follow() {
         }
     }
     if let Err(e) = put_native_libs(&libraries, &wanted) {
-        log::warn!("Horizon: the native mod libraries were not made again: {e}");
+        log::warn!("Rex: the native mod libraries were not made again: {e}");
     }
 }
 
@@ -1311,7 +1311,7 @@ fn wait_on_github(
             }
             (None, Some(e)) => {
                 quiet += 1;
-                log::warn!("Horizon: no look at the build's answer on GitHub ({e})");
+                log::warn!("Rex: no look at the build's answer on GitHub ({e})");
                 if quiet >= QUIET_TRIES {
                     return Err(e);
                 }
@@ -1716,7 +1716,7 @@ impl Game<'_> {
             .spawn(move || {
                 let builds = list(&version);
                 if let Err(e) = &builds {
-                    log::info!("Horizon: no native mod builds listed: {e}");
+                    log::info!("Rex: no native mod builds listed: {e}");
                 }
                 shared.lock().unwrap_or_else(PoisonError::into_inner).builds = Some(builds);
             });
@@ -1866,7 +1866,7 @@ impl Game<'_> {
             Stage::Chosen(name) => {
                 acts.push(("Restart now".into(), Act::Restart));
                 danger = came_from(name).map(|host| {
-                    format!("This build came from {host}, not from Starling's server.")
+                    format!("This build came from {host}, not from Rex's server.")
                 });
                 (
                     if name.starts_with(COMPILED) || name == NATIVE_LIBS {
@@ -1917,7 +1917,7 @@ impl Game<'_> {
                     ""
                 };
                 let server = custom_host.map_or_else(
-                    || "Starling's build server".to_owned(),
+                    || "Rex's build server".to_owned(),
                     |host| format!("the build server at {host}"),
                 );
                 // Compile v2 (`compile`): with Starling's own service and an APK that plays a
@@ -2184,7 +2184,7 @@ impl Game<'_> {
                     .spawn(move || {
                         let result = download(&build, &version, &shared);
                         if let Err(e) = &result {
-                            log::warn!("Horizon: the native mod build did not download: {e}");
+                            log::warn!("Rex: the native mod build did not download: {e}");
                         }
                         shared
                             .lock()
@@ -2223,7 +2223,7 @@ impl Game<'_> {
                     .spawn(move || {
                         let result = compile(&version, github, &shared);
                         if let Err(e) = &result {
-                            log::warn!("Horizon: the native mods did not compile: {e}");
+                            log::warn!("Rex: the native mods did not compile: {e}");
                         }
                         shared
                             .lock()

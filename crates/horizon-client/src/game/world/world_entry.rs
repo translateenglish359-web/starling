@@ -24,7 +24,7 @@ impl Game<'_> {
             self.show_title(title);
         }
         self.pending_entry = Some(entry);
-        log::info!("Horizon: world entry waiting for world resources");
+        log::info!("Rex: world entry waiting for world resources");
         Ok(true)
     }
 
@@ -124,7 +124,7 @@ impl Game<'_> {
             match job {
                 Ok(job) => self.creation_job = Some(job),
                 Err(error) => {
-                    log::warn!("Horizon: world creation worker could not start: {error}");
+                    log::warn!("Rex: world creation worker could not start: {error}");
                     if let Some(title) = self.title.as_mut() {
                         title.finish_preparing();
                         title.failed(format!(
@@ -153,7 +153,7 @@ impl Game<'_> {
                     let e = outcome
                         .and_then(|r| r.err())
                         .unwrap_or_else(|| "the read never ran".to_owned());
-                    log::warn!("Horizon: preparing world creation failed: {e}");
+                    log::warn!("Rex: preparing world creation failed: {e}");
                     // Clear the flag first: `failed` sets the error screen
                     // with Create as its back target, which
                     // `finish_preparing` would replace with a fresh world.
@@ -363,7 +363,7 @@ impl Game<'_> {
                 match horizon_client::items::load_tags(root, registry, &overlay) {
                     Ok(tags) => Some((registry, tags)),
                     Err(e) => {
-                        log::warn!("Horizon: the world's {registry} tags are not applied: {e}");
+                        log::warn!("Rex: the world's {registry} tags are not applied: {e}");
                         None
                     }
                 }
@@ -603,7 +603,7 @@ impl Game<'_> {
     pub(super) fn join_world_rest(&mut self) -> Result<()> {
         if self.rest_loader.is_some() {
             let waited = Instant::now();
-            log::info!("Horizon: waiting for world resources");
+            log::info!("Rex: waiting for world resources");
             while self.rest_loader.is_some() {
                 self.poll_world_rest()?;
                 if self.rest_loader.is_some() {
@@ -611,7 +611,7 @@ impl Game<'_> {
                 }
             }
             log::info!(
-                "Horizon: world resources joined after {} ms",
+                "Rex: world resources joined after {} ms",
                 waited.elapsed().as_millis()
             );
         }
@@ -652,20 +652,20 @@ impl Game<'_> {
                     ) {
                         Ok(context) => context,
                         Err(error) => {
-                            log::warn!("Horizon: server loot inventory unavailable: {error}");
+                            log::warn!("Rex: server loot inventory unavailable: {error}");
                             self.server_loot.set(None);
                             return;
                         }
                     };
                     if let Err(error) = loot.apply_native_table_loads(&context) {
-                        log::warn!("Horizon: native loot tables refused: {error}");
+                        log::warn!("Rex: native loot tables refused: {error}");
                         self.server_loot.set(None);
                         return;
                     }
                     Some(Arc::new(loot))
                 }
                 Err(e) => {
-                    log::warn!("Horizon: server loot tables unavailable: {e}");
+                    log::warn!("Rex: server loot tables unavailable: {e}");
                     None
                 }
             }

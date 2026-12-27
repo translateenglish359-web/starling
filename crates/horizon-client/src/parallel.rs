@@ -83,9 +83,9 @@ pub fn after_tick(ms: f32, cpu_ms: Option<f32>) {
     if shared != was {
         let ms = auto.last_median;
         if shared {
-            log::info!("Horizon: the tick takes {ms:.1} ms, sharing it among threads");
+            log::info!("Rex: the tick takes {ms:.1} ms, sharing it among threads");
         } else {
-            log::info!("Horizon: the tick takes {ms:.1} ms, back on one thread");
+            log::info!("Rex: the tick takes {ms:.1} ms, back on one thread");
         }
         SHARED.store(u8::from(shared), Ordering::Relaxed);
     }
@@ -301,7 +301,7 @@ pub fn lanes() -> usize {
 fn pool() -> &'static rayon::ThreadPool {
     static POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
     POOL.get_or_init(|| {
-        log::info!("Horizon: starting the tick's helper threads");
+        log::info!("Rex: starting the tick's helper threads");
         rayon::ThreadPoolBuilder::new()
             .num_threads(
                 horizon_threads::worker_count()

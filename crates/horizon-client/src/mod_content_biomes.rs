@@ -599,7 +599,7 @@ impl Registry<'_> {
                 let target = full(inner);
                 if removes && target.as_str() > tag && self.removal_reaches(&target, tag) {
                     log::warn!(
-                        "Horizon: tags {tag} and {target} form a removal cycle; only removal edge {tag} -> {target} is ignored"
+                        "Rex: tags {tag} and {target} form a removal cycle; only removal edge {tag} -> {target} is ignored"
                     );
                     continue;
                 }

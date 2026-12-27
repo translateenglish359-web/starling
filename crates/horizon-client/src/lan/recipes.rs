@@ -358,7 +358,7 @@ pub fn encode_content(types: &[String], sources: &[(String, Value)], reset: bool
     // The last part carries the types: they count against its cap too.
     let types_len = serde_json::to_string(types).map_or(0, |t| t.len()) + 32;
     if types_len > CONTENT_MAX {
-        log::warn!("Horizon: too many recipe types to send to clients");
+        log::warn!("Rex: too many recipe types to send to clients");
         return Vec::new();
     }
     if types.is_empty() && !reset {
@@ -378,7 +378,7 @@ pub fn encode_content(types: &[String], sources: &[(String, Value)], reset: bool
         };
         let len = id.len() + v.to_string().len() + 8;
         if len > CONTENT_MAX {
-            log::warn!("Horizon: recipe {id} is too big to send to clients");
+            log::warn!("Rex: recipe {id} is too big to send to clients");
             continue;
         }
         if size + len > CONTENT_MAX {

@@ -88,9 +88,9 @@ impl Game<'_> {
                 .map(|source| {
                     use horizon_client::{bluemap, bluemap_detect::Source};
                     // The map's address only at debug: logs land in crash reports.
-                    log::info!("Horizon: far terrain also draws {}'s BlueMap", remote.level);
+                    log::info!("Rex: far terrain also draws {}'s BlueMap", remote.level);
                     if let Source::Url { url, .. } = &source {
-                        log::debug!("Horizon: BlueMap at {url}");
+                        log::debug!("Rex: BlueMap at {url}");
                     }
                     let map = Arc::new(bluemap::BlueMap::from_source(
                         source,
@@ -112,7 +112,7 @@ impl Game<'_> {
                 )
                 .map(|bobby| {
                     log::info!(
-                        "Horizon: far terrain also reads Bobby's chunks of {}",
+                        "Rex: far terrain also reads Bobby's chunks of {}",
                         remote.level
                     );
                     let registry = self.pack.assets.registry;
@@ -142,7 +142,7 @@ impl Game<'_> {
     }
     pub(super) fn update_world(&mut self) {
         if let Err(e) = horizon_client::spans::time("poll_remote", || self.poll_remote()) {
-            log::warn!("Horizon: {e}");
+            log::warn!("Rex: {e}");
         }
         if let Err(e) = self.advance_studio_replay() {
             log::warn!("Horizon Studio replay: {e}");
@@ -231,7 +231,7 @@ impl Game<'_> {
                     .save_later(&modified, self.pack.assets.registry, world_biomes!(self))
             })
         {
-            log::warn!("Horizon: failed to save unloaded chunks: {e}");
+            log::warn!("Rex: failed to save unloaded chunks: {e}");
         }
         horizon_client::spans::time("spawn_fresh_chunks", || self.spawn_fresh_chunks());
         self.ask_loaded_light_emission();

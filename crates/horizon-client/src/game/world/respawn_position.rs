@@ -95,7 +95,7 @@ impl Game<'_> {
                 pitch,
             },
             None => {
-                log::warn!("Horizon: a mod chose a respawn in a level the world does not have");
+                log::warn!("Rex: a mod chose a respawn in a level the world does not have");
                 found
             }
         };

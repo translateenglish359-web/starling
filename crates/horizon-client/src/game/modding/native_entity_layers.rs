@@ -118,7 +118,7 @@ impl EntityLayers for LayerRegistration<'_> {
             LayerTarget::Entity(id) => {
                 if let Some(why) = self.refusal(&id) {
                     let why = format!("the entity layer for {id} is refused: {why}");
-                    log::warn!("Horizon: {why}");
+                    log::warn!("Rex: {why}");
                     return Err(why);
                 }
                 self.entity.entry(id).or_default().push(layer);

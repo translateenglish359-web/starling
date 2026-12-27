@@ -708,14 +708,14 @@ impl Game<'_> {
     ) -> Option<PreparedVehicleTransfer> {
         if entity_nbt::kind(&tag).as_deref() != Some(tree.name.as_str()) {
             log::warn!(
-                "Horizon: transferred vehicle type does not match its captured object state"
+                "Rex: transferred vehicle type does not match its captured object state"
             );
             return None;
         }
         let tags = self.take_mob_passengers(&mut tag);
         if tags.len() != tree.passengers.len() {
             log::warn!(
-                "Horizon: transferred vehicle topology does not match its captured object state"
+                "Rex: transferred vehicle topology does not match its captured object state"
             );
             return None;
         }

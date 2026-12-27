@@ -375,7 +375,7 @@ pub(super) fn prune(cache: &Path) {
     for (_, old) in overlays.into_iter().skip(KEEP) {
         if let Err(e) = remove_unused(&old) {
             log::warn!(
-                "Horizon: couldn't remove the old pack overlay {}: {e}",
+                "Rex: couldn't remove the old pack overlay {}: {e}",
                 old.display()
             );
         }
@@ -433,7 +433,7 @@ pub(super) fn build(vanilla: &Path, packs: &[Pack], out: &Path) -> io::Result<()
             return Err(e);
         }
         log::warn!(
-            "Horizon: {} cannot be locked ({e}); building unlocked",
+            "Rex: {} cannot be locked ({e}); building unlocked",
             lock_path(out).display()
         );
     }

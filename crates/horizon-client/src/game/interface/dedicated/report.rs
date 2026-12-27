@@ -117,9 +117,9 @@ pub(in crate::game) fn log_saved(perf: &mut ServerPerf, wait: bool) -> Vec<Done>
         .map(|saved| match saved {
             Ok(saved) => {
                 for path in &saved.deleted {
-                    log::info!("Horizon: removed the oldest capture {}", path.display());
+                    log::info!("Rex: removed the oldest capture {}", path.display());
                 }
-                log::info!("Horizon: {}", files::saved_line(&saved.path));
+                log::info!("Rex: {}", files::saved_line(&saved.path));
                 Done::Saved {
                     path: shown(&saved.path),
                     file: saved.path.clone(),
@@ -127,7 +127,7 @@ pub(in crate::game) fn log_saved(perf: &mut ServerPerf, wait: bool) -> Vec<Done>
                 }
             }
             Err(e) => {
-                log::error!("Horizon: could not write the performance capture: {e}");
+                log::error!("Rex: could not write the performance capture: {e}");
                 Done::Failed
             }
         })
@@ -297,7 +297,7 @@ impl Game<'_> {
                         Some(path) => self.perf_started(conn, name, &wanted, &shown(&path)),
                         None => {
                             state.report = None;
-                            log::error!("Horizon: {name}'s server profile did not start");
+                            log::error!("Rex: {name}'s server profile did not start");
                             self.perf_refused(conn, Refusal::Failed);
                         }
                     }
@@ -321,11 +321,11 @@ impl Game<'_> {
         let t = state.perf_epoch.elapsed().as_secs_f64();
         match state.perf.start_capture(t, Path::new("reports"), options) {
             Ok(path) => {
-                log::info!("Horizon: capturing to {}", path.display());
+                log::info!("Rex: capturing to {}", path.display());
                 Some(path)
             }
             Err(e) => {
-                log::error!("Horizon: could not start the performance capture: {e}");
+                log::error!("Rex: could not start the performance capture: {e}");
                 None
             }
         }

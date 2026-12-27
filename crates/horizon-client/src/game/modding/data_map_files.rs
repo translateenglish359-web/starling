@@ -79,7 +79,7 @@ impl<T: Clone> File<T> {
                 if known(id) {
                     map.insert(id.to_owned(), value.clone());
                 } else {
-                    log::warn!("Horizon: {context}: unknown target {id}, entry skipped");
+                    log::warn!("Rex: {context}: unknown target {id}, entry skipped");
                 }
             });
         }
@@ -163,7 +163,7 @@ fn merge_versions<T: Clone>(
                     applied = true;
                 }
                 Ok(None) => {}
-                Err(error) => log::warn!("Horizon: {id} ({directory}): file skipped: {error}"),
+                Err(error) => log::warn!("Rex: {id} ({directory}): file skipped: {error}"),
             }
         }
     }

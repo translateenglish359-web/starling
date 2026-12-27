@@ -49,7 +49,7 @@ pub(super) fn next_start() -> Option<&'static NextStart> {
         let world = value["world"].as_str()?.to_owned();
         let content = ids(&value["content"]);
         let create = serde_json::from_value(value["create"].clone()).ok();
-        log::info!("Horizon: started again to enter {world} with its mods {content:?}");
+        log::info!("Rex: started again to enter {world} with its mods {content:?}");
         Some(NextStart {
             world,
             content,
@@ -206,7 +206,7 @@ pub(super) fn record(folder: &str, mods: &BTreeSet<String>) -> bool {
     match std::fs::write(dir.join(WORLD_FILE), format!("{body:#}\n")) {
         Ok(()) => true,
         Err(e) => {
-            log::warn!("Horizon: {folder}'s content mods were not kept: {e}");
+            log::warn!("Rex: {folder}'s content mods were not kept: {e}");
             false
         }
     }
@@ -299,7 +299,7 @@ pub(super) fn remember_running() {
     let body = serde_json::json!({ "mods": running(), "enabled": enabled() });
     let path = horizon_client::logging::private_home().join(LAST_FILE);
     if let Err(e) = std::fs::write(&path, body.to_string()) {
-        log::warn!("Horizon: the last world's mods were not kept: {e}");
+        log::warn!("Rex: the last world's mods were not kept: {e}");
     }
 }
 
@@ -355,7 +355,7 @@ pub(super) fn start_set(
     let asked = match next_start() {
         Some(next) => Some(next.content.clone()),
         None => last_start(&turned_on).inspect(|last| {
-            log::info!("Horizon: starting with the last world's mods {last:?}");
+            log::info!("Rex: starting with the last world's mods {last:?}");
         }),
     };
     set_enabled(turned_on);
@@ -458,7 +458,7 @@ pub(super) fn restart() {
             .and_then(|exe| std::process::Command::new(exe).args(args).spawn())
         {
             Ok(_) => std::process::exit(0),
-            Err(e) => log::warn!("Horizon: could not start again: {e}"),
+            Err(e) => log::warn!("Rex: could not start again: {e}"),
         }
     }
 }

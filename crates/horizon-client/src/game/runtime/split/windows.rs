@@ -600,7 +600,7 @@ impl<'a> Split<'a> {
                 // Not tried again each frame: its players play in Window 1 (where they were
                 // drawn meanwhile) and the window is forgotten.
                 Err(e) => {
-                    log::warn!("Horizon: splitscreen: no Window {key}: {e}");
+                    log::warn!("Rex: splitscreen: no Window {key}: {e}");
                     failed.push(*key);
                 }
             }
@@ -647,7 +647,7 @@ impl<'a> Split<'a> {
             if guest.game.remote.is_some() {
                 // One failing to leave doesn't keep the others in.
                 if let Err(e) = guest.game.leave_server(None) {
-                    log::warn!("Horizon: splitscreen: P{} could not leave: {e}", guest.seat);
+                    log::warn!("Rex: splitscreen: P{} could not leave: {e}", guest.seat);
                 }
             } else {
                 // No connection yet: remove the picker and its view immediately.

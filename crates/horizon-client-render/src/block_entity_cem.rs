@@ -152,7 +152,7 @@ pub fn reshape(
 ) -> Option<Reshaped> {
     let (reshaped, unused) = reshape_all(root, vanilla)?;
     for (path, part) in unused {
-        log::warn!("Horizon: custom entity model {path}: no part {part}");
+        log::warn!("Rex: custom entity model {path}: no part {part}");
     }
     Some(reshaped)
 }

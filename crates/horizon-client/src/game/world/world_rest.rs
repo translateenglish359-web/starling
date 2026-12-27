@@ -115,11 +115,11 @@ pub(super) fn load_world_rest(
             match (types.types.get_mut(&declaration.id), row) {
                 (Some(kind), Some(row)) => kind.take_attribute_row(row, catalog),
                 (Some(_), None) => log::warn!(
-                    "Horizon: mod entity attributes of {} never reached the catalog; ignored",
+                    "Rex: mod entity attributes of {} never reached the catalog; ignored",
                     declaration.id
                 ),
                 (None, _) => log::warn!(
-                    "Horizon: mod entity attributes of {} name no loaded entity type; ignored",
+                    "Rex: mod entity attributes of {} name no loaded entity type; ignored",
                     declaration.id
                 ),
             }
@@ -287,7 +287,7 @@ pub(super) fn load_world_rest(
     let nether_environment = nether_environment?;
     let end_environment = end_environment?;
     log::info!(
-        "Horizon: resources loaded in {:.1}s; {} block states, {} items, {} biomes; {} worker threads",
+        "Rex: resources loaded in {:.1}s; {} block states, {} items, {} biomes; {} worker threads",
         started.elapsed().as_secs_f32(),
         facts.states.len(),
         items.items.len(),
@@ -298,7 +298,7 @@ pub(super) fn load_world_rest(
     // Content mods' kinetic blocks (none without them): their networks (game/kinetics.rs).
     let kinetics =
         horizon_client::kinetics::KineticTable::load(root, registry).unwrap_or_else(|e| {
-            log::warn!("Horizon: kinetic parts not loaded: {e}");
+            log::warn!("Rex: kinetic parts not loaded: {e}");
             Default::default()
         });
     // Create's basin recipes, with the crafting ones a mixer or a press takes (game/basins.rs).

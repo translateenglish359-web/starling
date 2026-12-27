@@ -299,7 +299,7 @@ fn prune_dir(dir: &Path, keep: Option<&Path>, max: usize) {
             fs::remove_file(&path)
         };
         if let Err(e) = result {
-            log::warn!("Horizon: pruning {}: {e}", path.display());
+            log::warn!("Rex: pruning {}: {e}", path.display());
         }
     }
 }
@@ -412,9 +412,9 @@ impl Game<'_> {
         let too_many = inputs.saturating_sub(start_inputs) >= MAX_INPUT_EVENTS;
         let too_long = started.elapsed().as_secs() >= MAX_RECORDING_SECS;
         if too_many || too_long {
-            log::warn!("Horizon: the recording reached its limit; stopping it");
+            log::warn!("Rex: the recording reached its limit; stopping it");
             if let Err(e) = self.stop_recording(false, None) {
-                log::warn!("Horizon: stopping the recording: {e}");
+                log::warn!("Rex: stopping the recording: {e}");
             }
         }
     }
@@ -426,7 +426,7 @@ impl Game<'_> {
             return;
         }
         if let Err(e) = self.stop_recording(true, None) {
-            log::warn!("Horizon: the recording on exit: {e}");
+            log::warn!("Rex: the recording on exit: {e}");
         }
         self.drain_exports(Duration::from_secs(10));
     }
@@ -437,10 +437,10 @@ impl Game<'_> {
         if self.repro.recording.is_some()
             && let Err(e) = self.stop_recording(false, None)
         {
-            log::warn!("Horizon: stopping the recording at the world close: {e}");
+            log::warn!("Rex: stopping the recording at the world close: {e}");
         }
         if self.stop_replay() {
-            log::info!("Horizon: replay stopped: the world closed");
+            log::info!("Rex: replay stopped: the world closed");
         }
     }
 
@@ -1239,7 +1239,7 @@ impl Game<'_> {
                 // A recording travels between machines: only input and movement
                 // lines may run on someone else's game.
                 if !REPLAY_COMMANDS.contains(&name) {
-                    log::debug!("Horizon: replay skips `{line}`");
+                    log::debug!("Rex: replay skips `{line}`");
                     return false;
                 }
                 self.replay_line(&line, event_loop);
@@ -1349,7 +1349,7 @@ impl Game<'_> {
         });
         self.events.note(self.ticks, value.clone());
         log::info!(
-            "Horizon: replay {}: {} of {} events{}",
+            "Rex: replay {}: {} of {} events{}",
             replay.name,
             replay.sent,
             replay.events.len(),
@@ -1594,7 +1594,7 @@ fn read_events(path: &Path) -> Result<Vec<TraceEvent>> {
             Err(e) => {
                 skipped += 1;
                 log::warn!(
-                    "Horizon: replay: {} line {}: {e}",
+                    "Rex: replay: {} line {}: {e}",
                     path.display(),
                     number + 1
                 );
@@ -1602,7 +1602,7 @@ fn read_events(path: &Path) -> Result<Vec<TraceEvent>> {
         }
     }
     if skipped > 0 {
-        log::warn!("Horizon: replay: skipped {skipped} unreadable input line(s)");
+        log::warn!("Rex: replay: skipped {skipped} unreadable input line(s)");
     }
     Ok(events)
 }

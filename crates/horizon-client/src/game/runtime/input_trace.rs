@@ -267,11 +267,11 @@ impl InputTrace {
                         failed = writer.send(line).is_err();
                     }
                 }
-                Err(e) => log::warn!("Horizon: input trace: {e}"),
+                Err(e) => log::warn!("Rex: input trace: {e}"),
             }
             if failed {
                 self.writer = None;
-                log::warn!("Horizon: input trace stopped: its writer is gone");
+                log::warn!("Rex: input trace stopped: its writer is gone");
             } else {
                 self.written += 1;
             }

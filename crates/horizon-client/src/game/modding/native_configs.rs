@@ -76,7 +76,7 @@ impl NativeConfigs {
         for config in configs.into_iter().filter(|c| kinds.contains(&c.kind)) {
             if !ConfigPath::new(&config.file).is_ok_and(|file| file.owned_by(&config.mod_id)) {
                 log::warn!(
-                    "Horizon: mod {} config {:?} is not one of its files in config/",
+                    "Rex: mod {} config {:?} is not one of its files in config/",
                     config.mod_id,
                     config.file
                 );
@@ -85,13 +85,13 @@ impl NativeConfigs {
             let path = match locate(&config, config_dir, world) {
                 Ok(path) => path,
                 Err(e) => {
-                    log::warn!("Horizon: mod {} config {}: {e}", config.mod_id, config.file);
+                    log::warn!("Rex: mod {} config {}: {e}", config.mod_id, config.file);
                     continue;
                 }
             };
             if self.files.iter().any(|t| t.path == path) {
                 log::warn!(
-                    "Horizon: mod {} config {} is registered twice",
+                    "Rex: mod {} config {} is registered twice",
                     config.mod_id,
                     path.display()
                 );
@@ -101,7 +101,7 @@ impl NativeConfigs {
                 Ok(text) => text,
                 Err(e) => {
                     log::warn!(
-                        "Horizon: mod {} config {}: {e}",
+                        "Rex: mod {} config {}: {e}",
                         config.mod_id,
                         path.display()
                     );
@@ -168,7 +168,7 @@ impl Game<'_> {
         let config_dir = match Self::native_config_dir() {
             Ok(dir) => dir,
             Err(e) => {
-                log::warn!("Horizon: mod configs: {e}");
+                log::warn!("Rex: mod configs: {e}");
                 return;
             }
         };

@@ -183,7 +183,7 @@ impl Post {
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, gpu: &str) -> Self {
         let sharp_world = upscales_sharply(gpu);
         log::info!(
-            "Horizon renderer: a world below the window's size goes up {}",
+            "Rex renderer: a world below the window's size goes up {}",
             if sharp_world { "sharp" } else { "simple" }
         );
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -330,7 +330,7 @@ impl Post {
                     })
                 }
                 Some(e) => {
-                    log::warn!("Horizon renderer: temporal anti-aliasing unavailable ({e})");
+                    log::warn!("Rex renderer: temporal anti-aliasing unavailable ({e})");
                     None
                 }
             }
@@ -497,7 +497,7 @@ impl Post {
             drop(target);
             if self.scale <= MIN_SCALE {
                 log::warn!(
-                    "Horizon renderer: no video memory for the scaled world at {size:?} ({}); drawing at the window's size",
+                    "Rex renderer: no video memory for the scaled world at {size:?} ({}); drawing at the window's size",
                     error.map_or_else(String::new, |e| e.to_string())
                 );
                 self.scale = 1.0;
@@ -506,7 +506,7 @@ impl Post {
             }
             let reduced = (self.scale * 0.75).max(MIN_SCALE);
             log::warn!(
-                "Horizon renderer: out of video memory for the scaled world at {size:?}; resolution scale {:.2} -> {reduced:.2} ({})",
+                "Rex renderer: out of video memory for the scaled world at {size:?}; resolution scale {:.2} -> {reduced:.2} ({})",
                 self.scale,
                 error.map_or_else(String::new, |e| e.to_string())
             );

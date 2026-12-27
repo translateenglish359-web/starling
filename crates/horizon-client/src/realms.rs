@@ -123,7 +123,7 @@ fn spawn<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Job<T>
         }
     });
     if let Err(e) = started {
-        log::warn!("Horizon: could not start a Realms worker: {e}");
+        log::warn!("Rex: could not start a Realms worker: {e}");
     }
     job
 }
@@ -2924,7 +2924,7 @@ impl Screen {
             }
         };
         let Some(target) = address.address.as_deref().and_then(connect_address) else {
-            log::warn!("Horizon: Realms gave no usable address to join");
+            log::warn!("Rex: Realms gave no usable address to join");
             // `GetServerDetailsTask`: the failure replaces the connecting screen.
             self.show_generic_error(crate::lang::get("mco.errorMessage.connectionFailure"));
             return Outcome::None;
@@ -2975,7 +2975,7 @@ impl Screen {
             Ok(()) => self.start_join_from(server, last),
             // Vanilla logs the failure and stays on the terms screen.
             Err(e) => {
-                log::warn!("Horizon: couldn't agree to the Realms terms: {}", e.text());
+                log::warn!("Rex: couldn't agree to the Realms terms: {}", e.text());
                 self.subscreen = SubScreen::Terms {
                     server,
                     last,

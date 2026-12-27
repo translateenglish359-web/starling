@@ -74,7 +74,7 @@ impl Stopwatches {
                 ("DataVersion", Tag::Int(horizon_world::DATA_VERSION)),
             ]),
         ) {
-            log::warn!("Horizon: the stopwatches are not saved: {e}");
+            log::warn!("Rex: the stopwatches are not saved: {e}");
         }
     }
     pub fn ids(&self) -> Vec<String> {

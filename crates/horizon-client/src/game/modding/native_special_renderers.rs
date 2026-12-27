@@ -107,7 +107,7 @@ fn warn_unreadable_once(kind: &str, item: &str, error: impl FnOnce() -> String) 
     drop(seen);
     let error = error();
     log::warn!(
-        "Horizon: a stack of {item} can't be read for the special model renderer of {kind} ({error}); it draws the missing model"
+        "Rex: a stack of {item} can't be read for the special model renderer of {kind} ({error}); it draws the missing model"
     );
 }
 
@@ -258,7 +258,7 @@ fn guarded(
         Err(error) => {
             if !resolved.failed.swap(true, Ordering::Relaxed) {
                 log::warn!(
-                    "Horizon: the special model renderer of {kind} failed ({error}); its models draw the missing model until resources reload"
+                    "Rex: the special model renderer of {kind} failed ({error}); its models draw the missing model until resources reload"
                 );
             }
             None

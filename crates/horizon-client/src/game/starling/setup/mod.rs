@@ -460,7 +460,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
         #[cfg(target_os = "android")]
         Step::StartupScreen { error, .. } => (
             "Rex is ready",
-            "Open the launcher or go straight to the game. Starling remembers your choice. Change it anytime in Settings > Launcher."
+            "Open the launcher or go straight to the game. Rex remembers your choice. Change it anytime in Settings > Launcher."
                 .into(),
             error.clone(),
         ),
@@ -625,7 +625,7 @@ impl Loading {
                         horizon_assets::resource_source::ResourceSource::directory(root.clone());
                     Some((root, UiResources::load(&source).map_err(|e| e.to_string())))
                 })
-                .inspect_err(|e| log::warn!("Horizon: the setup's skin did not start: {e}"))
+                .inspect_err(|e| log::warn!("Rex: the setup's skin did not start: {e}"))
                 .ok();
         }
         if self.setup.skin.as_ref().is_some_and(|h| h.is_finished())
@@ -633,9 +633,9 @@ impl Loading {
         {
             match handle.join() {
                 Ok(Some((root, Ok(gui)))) => self.set_ui(gui, root),
-                Ok(Some((_, Err(e)))) => log::warn!("Horizon: the setup's skin did not load: {e}"),
+                Ok(Some((_, Err(e)))) => log::warn!("Rex: the setup's skin did not load: {e}"),
                 Ok(None) => {}
-                Err(_) => log::warn!("Horizon: the setup's skin load panicked"),
+                Err(_) => log::warn!("Rex: the setup's skin load panicked"),
             }
         }
         if preparer::stage() == Stage::Done {
@@ -1068,7 +1068,7 @@ impl Loading {
                 if crate::android::import_horizon_android() {
                     self.setup.horizon_picked = true;
                 } else {
-                    log::warn!("Horizon: no folder picker for Horizon Android's files");
+                    log::warn!("Rex: no folder picker for Horizon Android's files");
                 }
             }
             #[cfg(target_os = "android")]
@@ -1096,7 +1096,7 @@ impl Loading {
                 if let State::Code { link, .. } = accounts::state()
                     && !horizon_client::platform::open_link(&link).unwrap_or(false)
                 {
-                    log::warn!("Horizon: no browser opened {link}");
+                    log::warn!("Rex: no browser opened {link}");
                 }
             }
             Action::CopyCode => {
@@ -1106,7 +1106,7 @@ impl Loading {
             }
             Action::Pick => {
                 if !horizon_client::platform::pick_file() {
-                    log::warn!("Horizon: no file picker to import resources with");
+                    log::warn!("Rex: no file picker to import resources with");
                 }
             }
             Action::Fish => self.setup.fishing_open = true,

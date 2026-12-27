@@ -607,7 +607,7 @@ pub(super) fn load_resources(
     let mut offer = |ui: UiResources, root: &std::path::Path| {
         if menu {
             log::info!(
-                "Horizon: UI bundle ready after {} ms",
+                "Rex: UI bundle ready after {} ms",
                 started.elapsed().as_millis()
             );
             publish(ui, root);
@@ -645,7 +645,7 @@ pub(super) fn load_resources(
             (Err(e), Ok(Ok(_))) => return Err(e),
         };
         log::warn!(
-            "Horizon: resource packs failed to load ({failure}); using the default resources"
+            "Rex: resource packs failed to load ({failure}); using the default resources"
         );
         pack_error = Some(failure);
         can_rollback = false;
@@ -759,7 +759,7 @@ pub(super) fn load_resources(
     let resources = Arc::new(resources);
     if menu {
         log::info!(
-            "Horizon: core-ready after {} ms",
+            "Rex: core-ready after {} ms",
             started.elapsed().as_millis()
         );
     }
@@ -797,7 +797,7 @@ pub(super) fn load_resources(
                     .map_err(|_| "world resources already loaded".to_owned())?;
                 progress.set(9);
                 log::info!(
-                    "Horizon: rest-ready after {} ms",
+                    "Rex: rest-ready after {} ms",
                     started.elapsed().as_millis()
                 );
                 write_prepared_files(vanilla_root);
@@ -853,7 +853,7 @@ pub(super) fn load_resources(
             }
         };
         log::info!(
-            "Horizon: handoff CPU resources prepared on worker in {} ms",
+            "Rex: handoff CPU resources prepared on worker in {} ms",
             prepared_at.elapsed().as_millis()
         );
         (Some(game_cpu), Some(renderer_cpu))
@@ -875,7 +875,7 @@ pub(super) fn load_resources(
         ) {
             Ok(steps) => steps,
             Err(error) => {
-                log::warn!("Horizon: resource reload failed: {error}");
+                log::warn!("Rex: resource reload failed: {error}");
                 Vec::new()
             }
         }
@@ -910,16 +910,16 @@ pub(super) fn write_prepared_files(root: PathBuf) {
             let started = Instant::now();
             match prepared_files::write(&root) {
                 Ok(()) => log::info!(
-                    "Horizon: wrote {} in {} ms",
+                    "Rex: wrote {} in {} ms",
                     prepared_files::FILE_NAME,
                     started.elapsed().as_millis()
                 ),
-                Err(e) => log::info!("Horizon: {} not written: {e}", prepared_files::FILE_NAME),
+                Err(e) => log::info!("Rex: {} not written: {e}", prepared_files::FILE_NAME),
             }
         });
     if let Err(e) = spawned {
         log::info!(
-            "Horizon: {} not written: {e}",
+            "Rex: {} not written: {e}",
             horizon_core::prepared_files::FILE_NAME
         );
     }

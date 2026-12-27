@@ -222,7 +222,7 @@ pub(crate) fn prepare_with_models(
         let selected = match catalog.collect(state, position) {
             Ok(selected) => selected,
             Err(e) => {
-                log::warn!("Horizon: gallery block {name} has no model: {e}");
+                log::warn!("Rex: gallery block {name} has no model: {e}");
                 continue;
             }
         };

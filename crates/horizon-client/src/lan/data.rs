@@ -94,7 +94,7 @@ pub fn client_biomes(
         return None;
     }
     log::info!(
-        "Horizon: the server has {} biomes the game lacks or changes",
+        "Rex: the server has {} biomes the game lacks or changes",
         files.len()
     );
     Some(known.with_packs(files.iter().map(|(n, v)| (*n, v))))
@@ -222,7 +222,7 @@ fn pack_entries(
         let value = match serde_json::from_slice::<Value>(top) {
             Ok(value) => value,
             Err(e) => {
-                log::warn!("Horizon: data pack {dir} {id} is not read: {e}");
+                log::warn!("Rex: data pack {dir} {id} is not read: {e}");
                 continue;
             }
         };

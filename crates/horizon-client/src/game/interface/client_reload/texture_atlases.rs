@@ -41,18 +41,18 @@ pub(in crate::game) fn stage_texture_atlases(
     for registration in atlases {
         let atlas = &registration.atlas;
         if let Err(error) = admit(registration, &seen) {
-            log::warn!("Horizon: texture atlas {atlas} skipped: {error}");
+            log::warn!("Rex: texture atlas {atlas} skipped: {error}");
             continue;
         }
         let file = definition_file(&registration.definition);
         let Ok(text) = source.read_to_string(&file) else {
-            log::warn!("Horizon: texture atlas {atlas} skipped: no definition {file}");
+            log::warn!("Rex: texture atlas {atlas} skipped: no definition {file}");
             continue;
         };
         let sources = match atlas_sources::decode(&text) {
             Ok(sources) => sources,
             Err(error) => {
-                log::warn!("Horizon: texture atlas {atlas} skipped: {file}: {error}");
+                log::warn!("Rex: texture atlas {atlas} skipped: {file}: {error}");
                 continue;
             }
         };
@@ -60,7 +60,7 @@ pub(in crate::game) fn stage_texture_atlases(
         let mut ask = horizon_client_render::mod_sprite_sources::ask(atlas);
         for (id, origin) in atlas_sources::list(&sources, &textures, &mut ask) {
             if sprites == MAX_SPRITES {
-                log::warn!("Horizon: texture atlas {atlas}: sprites past {MAX_SPRITES} skipped");
+                log::warn!("Rex: texture atlas {atlas}: sprites past {MAX_SPRITES} skipped");
                 break;
             }
             let Ok(sprite) = Identifier::parse(&id) else {
@@ -74,7 +74,7 @@ pub(in crate::game) fn stage_texture_atlases(
             if stage_sprite(source, &origin, &path, &mut files) {
                 sprites += 1;
             } else {
-                log::warn!("Horizon: texture atlas {atlas}: sprite {id} could not be loaded");
+                log::warn!("Rex: texture atlas {atlas}: sprite {id} could not be loaded");
             }
         }
     }

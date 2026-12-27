@@ -107,7 +107,7 @@ impl Game<'_> {
     pub(super) fn remote_old_mod_net(&mut self, data: &[u8]) {
         match mod_net::decode(data) {
             Ok(m) => self.native_net_from_server(&m.channel, &m.data),
-            Err(e) => log::debug!("Horizon: a bad mod message: {e}"),
+            Err(e) => log::debug!("Rex: a bad mod message: {e}"),
         }
     }
 

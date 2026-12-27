@@ -308,7 +308,7 @@ impl ChunkDecoder {
             if builder.is_ok() {
                 spawned += 1;
             } else if let Err(e) = builder {
-                log::warn!("Horizon: no chunk decoder thread ({e}); chunks decode in the frame");
+                log::warn!("Rex: no chunk decoder thread ({e}); chunks decode in the frame");
             }
         }
         workers_alive.store(spawned, Ordering::Relaxed);
@@ -458,7 +458,7 @@ impl Game<'_> {
         let chunk = match column {
             Ok(chunk) => chunk,
             Err(e) => {
-                log::warn!("Horizon: chunk {} {}: {e}", p.x, p.z);
+                log::warn!("Rex: chunk {} {}: {e}", p.x, p.z);
                 return;
             }
         };
@@ -543,7 +543,7 @@ impl Game<'_> {
                 continue;
             };
             if let Err(e) = format.replace_biomes(Arc::make_mut(chunk), data) {
-                log::warn!("Horizon: biomes of chunk {x} {z}: {e}");
+                log::warn!("Rex: biomes of chunk {x} {z}: {e}");
             }
         }
         let mask = horizon_client::section_mask::SectionMask::below(self.world.layout().sections());

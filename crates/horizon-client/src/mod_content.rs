@@ -2796,7 +2796,7 @@ pub fn biome_modifiers_over_packs(
     carver_registry::refresh(&mut saved, packs)?;
     saved.apply(&mut doc, &modifiers, &biome_tags, &placed, &mut warnings)?;
     for warning in warnings {
-        log::warn!("Horizon: biome modifiers over data packs: {warning}");
+        log::warn!("Rex: biome modifiers over data packs: {warning}");
     }
     let mut out = packs.clone();
     if let J::Obj(entries) = doc {

@@ -650,7 +650,7 @@ impl Game<'_> {
                 Event::CustomButtons => self.save_custom_buttons(),
                 Event::CustomImage(id, pixels) => {
                     if let Err(e) = horizon_client::own_buttons::save(id, &pixels) {
-                        log::warn!("Horizon: the button image was not saved: {e}");
+                        log::warn!("Rex: the button image was not saved: {e}");
                     }
                     self.save_custom_buttons();
                 }

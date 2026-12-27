@@ -29,7 +29,7 @@ impl Setup {
             OnboardingState::Unseen if !resources.join("horizon-resources.json").is_file() => {
                 config.onboarding = OnboardingState::Pending;
                 if let Err(error) = config.save(&home) {
-                    log::warn!("Starling: could not save pending first-run setup: {error}");
+                    log::warn!("Rex: could not save pending first-run setup: {error}");
                 }
                 true
             }
@@ -55,7 +55,7 @@ impl Loading {
         };
         if !onboarding.visible {
             onboarding.visible = true;
-            log::info!("Starling: showing first-run preferences");
+            log::info!("Rex: showing first-run preferences");
             self.setup.buttons.set([None; 5]);
             self.setup.pond.set(None);
             if let Some(window) = &self.window {

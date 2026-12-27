@@ -241,7 +241,7 @@ impl Imports {
                 self.show(now, "Importing", shown(&name).to_owned(), State::Working)
             }
             Event::Done(installed) => {
-                log::info!("Horizon: import: {}", installed.message);
+                log::info!("Rex: import: {}", installed.message);
                 finished = Some(installed.kind);
                 if installed.kind == Kind::Skin {
                     self.skin = installed.path.clone();
@@ -254,7 +254,7 @@ impl Imports {
                 );
             }
             Event::Failed { name, error } => {
-                log::warn!("Horizon: import of {name} failed: {error}");
+                log::warn!("Rex: import of {name} failed: {error}");
                 self.show(now, "Could not import", error, State::Failed);
             }
         }

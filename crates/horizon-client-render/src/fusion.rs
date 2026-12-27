@@ -86,7 +86,7 @@ fn connecting_model(root: &crate::resource_source::ResourceSource, name: &str) -
     for model in chain.iter().rev() {
         match Connections::of(model) {
             Ok(own) => connections = own.inherit(&connections),
-            Err(e) => log::warn!("Horizon: Fusion model {name}: {e}"),
+            Err(e) => log::warn!("Rex: Fusion model {name}: {e}"),
         }
         for (key, value) in model
             .get("textures")
@@ -187,7 +187,7 @@ fn connecting_textures(root: &crate::resource_source::ResourceSource) -> HashMap
                 out.insert(name, meta);
             }
             Ok(None) => {}
-            Err(error) => log::warn!("Horizon: Fusion texture {name}: {error}"),
+            Err(error) => log::warn!("Rex: Fusion texture {name}: {error}"),
         }
     }
     out
@@ -206,7 +206,7 @@ fn sheet(sprites: &mut Sprites, name: &str, meta: Meta) -> Option<(Sheet, Connec
     };
     let tiles = sprites
         .insert_tiles(name, layout.grid(), per_tile_animation)
-        .map_err(|e| log::warn!("Horizon: Fusion texture {name}: {e}"))
+        .map_err(|e| log::warn!("Rex: Fusion texture {name}: {e}"))
         .ok()?;
     // A layer past the mesher's `u16` leaves the sheet to vanilla.
     let tiles = tiles

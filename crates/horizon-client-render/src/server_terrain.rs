@@ -358,7 +358,7 @@ impl ServerTerrain {
     /// once a level, not for every chunk after.
     fn warn_once(&self, error: &std::io::Error) {
         if !self.warned.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            log::warn!("Horizon: far terrain can't keep the server's chunks: {error}");
+            log::warn!("Rex: far terrain can't keep the server's chunks: {error}");
         }
     }
 

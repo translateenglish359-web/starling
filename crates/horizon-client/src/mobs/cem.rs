@@ -648,7 +648,7 @@ impl CemLayer {
             };
             let bone = part(&p.bone, &mut count, &mut ids, &mut anchors);
             let Some(node) = find_mut(&mut out, &target) else {
-                log::warn!("Horizon: custom entity model {name}: no part {}", p.part);
+                log::warn!("Rex: custom entity model {name}: no part {}", p.part);
                 continue;
             };
             if !p.attach {

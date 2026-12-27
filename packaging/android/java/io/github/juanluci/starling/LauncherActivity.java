@@ -67,7 +67,7 @@ public final class LauncherActivity extends Activity {
         } else if (file != null) {
             final AlertDialog copying =
                     new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                            .setMessage("Handing the file to Starling...")
+                            .setMessage("Handing the file to Rex...")
                             .setCancelable(false)
                             .show();
             receive(this, file, new Runnable() {
@@ -113,7 +113,7 @@ public final class LauncherActivity extends Activity {
         }
         // The game says why it starts again (the world's mods, the launcher...); else, generic.
         setContentView(new RestartView(this,
-                message != null && !message.isEmpty() ? message : "Starting Starling again…",
+                message != null && !message.isEmpty() ? message : "Starting Rex again…",
                 restartLook(this)));
         View decor = getWindow().getDecorView();
         if (Build.VERSION.SDK_INT >= 30) {
@@ -233,24 +233,25 @@ public final class LauncherActivity extends Activity {
                     plateR * 0.32f * u, alpha(plate, 0.94f));
             stroke((cx - plateR) * u, (cy - plateR) * u, plateR * 2 * u, plateR * 2 * u,
                     plateR * 0.32f * u, 1.4f * u, alpha(plateBorder, 0.85f));
-            float barW = Math.max(size * 0.135f, 3f), barH = Math.max(size * 0.56f, 10f);
-            float offset = size * 0.185f;
-            rounded((cx - offset - barW / 2) * u, (cy - barH / 2) * u, barW * u, barH * u,
-                    barW / 2 * u, textColor);
-            rounded((cx + offset - barW / 2) * u, (cy - barH / 2) * u, barW * u, barH * u,
-                    barW / 2 * u, accent);
+            // The R: a stem, two bars, the bowl's side and the leg.
+            float mh = size * 0.62f, mw = mh * 0.68f, bar = mh * 0.2f, r = bar / 2;
+            float left = cx - mw / 2, top = cy - mh / 2;
+            rounded(left * u, top * u, bar * u, mh * u, r * u, textColor);
+            rounded(left * u, top * u, mw * 0.82f * u, bar * u, r * u, accent);
+            rounded(left * u, (top + mh * 0.42f) * u, mw * 0.82f * u, bar * u, r * u, accent);
+            rounded((left + mw - bar) * u, (top + mh * 0.07f) * u, bar * u, mh * 0.5f * u, r * u, accent);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeWidth(Math.max(barW * 0.92f, 2.5f) * u);
+            paint.setStrokeWidth(bar * u);
             paint.setColor(accent);
-            canvas.drawLine((cx - offset) * u, (cy + size * 0.065f) * u, (cx + offset) * u,
-                    (cy - size * 0.065f) * u, paint);
+            canvas.drawLine((left + mw * 0.42f) * u, (top + mh * 0.52f) * u, (left + mw - r) * u,
+                    (top + mh - r) * u, paint);
 
             float titleY = cy + size * 0.68f;
-            text("STARLING", cx * u, titleY * u, 24f * u,
+            text("REX PREVIEW", cx * u, titleY * u, 24f * u,
                     Typeface.create("sans-serif-medium", Typeface.BOLD), textColor);
             float subY = titleY + 32f;
-            text("RUST EDITION  •  ANDROID LAUNCHER", cx * u, subY * u, 11.5f * u,
+            text("REX LAUNCHER", cx * u, subY * u, 11.5f * u,
                     Typeface.create("sans-serif-medium", Typeface.NORMAL), alpha(muted, 0.9f));
             // Android is switching processes, so there is no percentage to report.
             float t = (SystemClock.uptimeMillis() - start) / 1000f;

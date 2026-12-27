@@ -95,7 +95,7 @@ impl Game<'_> {
             return;
         }
         if let Err(e) = self.rebuild_renderer() {
-            log::warn!("Horizon: the renderer for the new frame could not be made: {e}");
+            log::warn!("Rex: the renderer for the new frame could not be made: {e}");
         }
     }
 
@@ -125,7 +125,7 @@ impl Game<'_> {
         }
         self.adopt_renderer(renderer);
         log::info!(
-            "Horizon: the renderer was made again for the frame the settings call for in {} ms",
+            "Rex: the renderer was made again for the frame the settings call for in {} ms",
             started.elapsed().as_millis()
         );
         Ok(())

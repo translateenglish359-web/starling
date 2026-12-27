@@ -562,7 +562,7 @@ impl Pools {
                             // Once per pool: each worker decodes its own copy.
                             static WARNED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
                             if WARNED.lock().unwrap().insert(name.to_owned()) {
-                                log::warn!("Horizon: template pool {name} is left out: {error}");
+                                log::warn!("Rex: template pool {name} is left out: {error}");
                             }
                             return None;
                         }

@@ -83,7 +83,7 @@ impl BackgroundProbe {
                 }
             });
         if let Err(e) = worker {
-            log::warn!("Horizon: no thread for the health gauges ({e})");
+            log::warn!("Rex: no thread for the health gauges ({e})");
         }
         Self { requests, latest }
     }

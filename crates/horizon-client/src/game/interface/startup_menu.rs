@@ -505,7 +505,7 @@ impl Loading {
         }
         match horizon_client::import::take_picture() {
             Some(Ok((w, h, pixels))) => self.menu.options.import_button_image(w, h, &pixels),
-            Some(Err(e)) => log::warn!("Horizon: {e}"),
+            Some(Err(e)) => log::warn!("Rex: {e}"),
             None => {}
         }
     }
@@ -528,7 +528,7 @@ impl Loading {
             return;
         };
         if let Err(e) = std::fs::write(Self::touch_layout_path(), config.to_json()) {
-            log::warn!("Horizon: the touch layout was not saved: {e}");
+            log::warn!("Rex: the touch layout was not saved: {e}");
         }
         self.menu.options_open = true;
     }
@@ -963,7 +963,7 @@ impl Loading {
                 }
                 Event::CustomImage(id, pixels) => {
                     if let Err(e) = horizon_client::own_buttons::save(id, &pixels) {
-                        log::warn!("Horizon: the button image was not saved: {e}");
+                        log::warn!("Rex: the button image was not saved: {e}");
                     }
                     super::touch::save_custom_buttons(self.settings.custom_buttons.clone());
                 }
@@ -1389,7 +1389,7 @@ impl Loading {
                 button: MouseButton::Left,
             };
             if let Err(e) = self.menu_event(event_loop, click) {
-                log::warn!("Horizon: keyboard focus click: {e}");
+                log::warn!("Rex: keyboard focus click: {e}");
             }
         }
         self.menu.key_synthetic = was;
@@ -1798,7 +1798,7 @@ impl Loading {
             if let Some(loader) = loaded.rest_loader.take()
                 && let Err(error) = loader.finish()
             {
-                log::warn!("Horizon: replaced resource generation failed: {error}");
+                log::warn!("Rex: replaced resource generation failed: {error}");
             }
         }
         self.loaded = None;

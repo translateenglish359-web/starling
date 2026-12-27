@@ -97,7 +97,7 @@ impl Queue {
                 });
                 *this.lock() = Some(Landing { done, landed: None });
             }
-            Err(e) => log::warn!("Horizon renderer: no submit thread ({e}); submitting in place"),
+            Err(e) => log::warn!("Rex renderer: no submit thread ({e}); submitting in place"),
         }
         this
     }
@@ -140,7 +140,7 @@ impl Queue {
             let submission = l
                 .done
                 .recv()
-                .expect("Horizon renderer: the submit thread stopped");
+                .expect("Rex renderer: the submit thread stopped");
             l.landed = Some(submission);
             let nanos = u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX);
             self.waited.fetch_add(nanos, Ordering::Relaxed);

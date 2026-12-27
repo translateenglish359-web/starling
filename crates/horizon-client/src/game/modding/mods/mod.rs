@@ -552,7 +552,7 @@ fn register_special_model_renderers() {
     for (kind, owner) in registry.initial_owners() {
         if horizon_assets::item_model::SpecialModel::is_builtin_type(kind) {
             log::warn!(
-                "Horizon: special model type {kind} registered by the game is replaced by {}'s registration",
+                "Rex: special model type {kind} registered by the game is replaced by {}'s registration",
                 owner.unwrap_or("the game")
             );
         }
@@ -561,7 +561,7 @@ fn register_special_model_renderers() {
     for replaced in replaced {
         let name = |id: Option<&str>| id.unwrap_or("the game").to_owned();
         log::warn!(
-            "Horizon: special model type {} registered by {} is replaced by {}'s registration",
+            "Rex: special model type {} registered by {} is replaced by {}'s registration",
             replaced.kind,
             name(replaced.earlier),
             name(replaced.later)
@@ -754,7 +754,7 @@ fn fetched_assets(
     let dir = horizon_mod_package::fetch::dir(cache, &a.fetch);
     if !horizon_mod_package::fetch::ready(&dir, &a.fetch) {
         log::info!(
-            "Horizon: fetching {}'s assets: {} from Modrinth ({} bytes)",
+            "Rex: fetching {}'s assets: {} from Modrinth ({} bytes)",
             m.id,
             a.fetch.file,
             a.fetch.size
@@ -764,8 +764,8 @@ fn fetched_assets(
             note(Some(ContentNote::Fetching { name, done, total }.text()))
         });
         match got {
-            Ok(n) => log::info!("Horizon: {n} assets of {} unpacked", m.id),
-            Err(e) => log::warn!("Horizon: {}'s assets not fetched: {e}", m.id),
+            Ok(n) => log::info!("Rex: {n} assets of {} unpacked", m.id),
+            Err(e) => log::warn!("Rex: {}'s assets not fetched: {e}", m.id),
         }
     }
     Some(dir)
@@ -880,7 +880,7 @@ pub(super) fn content_overlay(
         let content = match content {
             Ok(content) => content,
             Err(e) => {
-                log::warn!("Horizon: mod {} content not loaded: {e}", m.id);
+                log::warn!("Rex: mod {} content not loaded: {e}", m.id);
                 continue;
             }
         };
@@ -889,7 +889,7 @@ pub(super) fn content_overlay(
             None => match mod_content::known_components(root) {
                 Ok(types) => known.insert(types),
                 Err(e) => {
-                    log::warn!("Horizon: content mods not loaded: {e}");
+                    log::warn!("Rex: content mods not loaded: {e}");
                     return Err(e);
                 }
             },
@@ -910,7 +910,7 @@ pub(super) fn content_overlay(
                 }
             }
             Ok(_) => {}
-            Err(e) => log::warn!("Horizon: mod {} content not loaded: {e}", m.id),
+            Err(e) => log::warn!("Rex: mod {} content not loaded: {e}", m.id),
         }
     }
     let NativeDeclared {
@@ -936,7 +936,7 @@ pub(super) fn content_overlay(
         // A file item's remainder named a code-declared item that was refused: that mod
         // alone is left out, not every content mod through the overlay's check.
         for e in mod_content::drop_dangling_remainders(&mut mods) {
-            log::warn!("Horizon: {e}");
+            log::warn!("Rex: {e}");
         }
     }
     // Content validation may refuse a package. Revalidate against what really
@@ -1016,7 +1016,7 @@ fn resolve_particle_providers(
                 if namespace == "minecraft"
                     && horizon_client::particles::ParticleType::from_name(&id).is_none()
                 {
-                    log::warn!("Horizon: ignoring {id}: no such vanilla particle in this version");
+                    log::warn!("Rex: ignoring {id}: no such vanilla particle in this version");
                     return None;
                 }
                 Some(id)
@@ -1095,7 +1095,7 @@ pub(super) fn content_root(
     horizon_client::save::level_mods::set_content_mods(Some(overlay.content_mods));
     if overlay.root.prepared() != root {
         log::info!(
-            "Horizon: content from {} mod(s) in {}",
+            "Rex: content from {} mod(s) in {}",
             overlay.mods.len(),
             overlay.root.prepared().display()
         );
@@ -1343,7 +1343,7 @@ fn register_mob_effects(mods: &[horizon_client::mod_content::ContentMod]) {
             .map(|e| e.id)
             .ne(ids.iter().map(String::as_str))
     {
-        log::warn!("Horizon: the mods' mob effects changed; restart the game to use them");
+        log::warn!("Rex: the mods' mob effects changed; restart the game to use them");
     }
 }
 
@@ -1373,7 +1373,7 @@ fn register_entity_types(mods: &[horizon_client::mod_content::ContentMod]) {
             .map(|t| t.id)
             .ne(types.iter().map(|t| t.id.as_str()));
     if templates_changed || thrown_changed {
-        log::warn!("Horizon: the mods' entity types changed; restart the game to use them");
+        log::warn!("Rex: the mods' entity types changed; restart the game to use them");
     }
 }
 
@@ -1411,7 +1411,7 @@ fn register_menu_types(
             .map(|m| m.id)
             .ne(menus.iter().map(|m| m.id.as_str()))
     {
-        log::warn!("Horizon: the mods' menu types changed; restart the game to use them");
+        log::warn!("Rex: the mods' menu types changed; restart the game to use them");
     }
     Ok(())
 }
@@ -1494,7 +1494,7 @@ fn live_switch_of(
         Some(Ok(())) if package.manifest.jar.is_empty() => {
             live_ids.insert(id.clone());
         }
-        Some(Err(why)) => log::debug!("Horizon: mod {id} switches on a restart: {why}"),
+        Some(Err(why)) => log::debug!("Rex: mod {id} switches on a restart: {why}"),
         _ => {}
     }
 }
@@ -1529,7 +1529,7 @@ fn not_built(
                         title,
                         id: String::new(),
                         description: String::new(),
-                        problem: Some(format!("Not a native mod Starling can read: {e}")),
+                        problem: Some(format!("Not a native mod Rex can read: {e}")),
                         dev: false,
                         native: None,
                     });
@@ -1718,7 +1718,7 @@ impl Game<'_> {
                 let package = match horizon_mod_package::Package::read(path) {
                     Ok(package) => package,
                     Err(e) => {
-                        log::warn!("Horizon: mod {file} can't be read: {e}");
+                        log::warn!("Rex: mod {file} can't be read: {e}");
                         return Installed {
                             id: String::new(),
                             title: file.into_owned(),
@@ -1834,7 +1834,7 @@ impl Game<'_> {
             if !content.contains(id) || self.mods.live_ids.contains(id) {
                 continue;
             }
-            log::info!("Horizon: mod {id} needs a restart to switch");
+            log::info!("Rex: mod {id} needs a restart to switch");
             waiting.push(id.clone());
             if applied.contains(id) {
                 next.insert(id.clone());
@@ -1855,7 +1855,7 @@ impl Game<'_> {
             return;
         }
         log::info!(
-            "Horizon: content mods switched live: {:?} -> {:?}",
+            "Rex: content mods switched live: {:?} -> {:?}",
             applied,
             next
         );
@@ -1896,15 +1896,15 @@ impl Game<'_> {
                 return;
             }
             if let Err(error) = g.reload_datapacks(true, &g.level.enabled_features.clone()) {
-                log::warn!("Horizon: content mods data reload failed: {error}");
+                log::warn!("Rex: content mods data reload failed: {error}");
                 return;
             }
             log::info!(
-                "Horizon: content mods switched live: server data reloaded in {} ms",
+                "Rex: content mods switched live: server data reloaded in {} ms",
                 at.elapsed().as_millis()
             );
         };
-        log::info!("Horizon: content mods switched live: resources reloaded in {resources_ms} ms");
+        log::info!("Rex: content mods switched live: resources reloaded in {resources_ms} ms");
         if let Some(server) = &self.integrated {
             server.post(reload);
         } else if self.remote.is_none() {
@@ -1998,7 +1998,7 @@ pub(super) fn extend_poi_types(registry: &horizon_world::registry::BlockRegistry
         .into_iter()
         .chain(horizon_world::poi::extend(additions))
     {
-        log::warn!("Horizon: POI type extension refused: {refusal}");
+        log::warn!("Rex: POI type extension refused: {refusal}");
     }
 }
 
@@ -2055,7 +2055,7 @@ pub(in crate::game) fn collect_poi_extensions(
 pub(super) fn register_cauldron_fluid_contents(registry: &horizon_world::registry::BlockRegistry) {
     let (contents, refusals) = collect_cauldron_fluid_contents(registry);
     for refusal in refusals {
-        log::warn!("Horizon: cauldron fluid content refused: {refusal}");
+        log::warn!("Rex: cauldron fluid content refused: {refusal}");
     }
     crate::game::machines::cauldron_contents::install(contents);
 }
@@ -3227,7 +3227,7 @@ mod tests {
             broken[0]
                 .problem
                 .as_deref()
-                .is_some_and(|p| p.starts_with("Not a native mod Starling can read"))
+                .is_some_and(|p| p.starts_with("Not a native mod Rex can read"))
         );
         let ids: Vec<_> = rows.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(ids, ["machine_sample", "minimap", "veinminer", "zoom"]);

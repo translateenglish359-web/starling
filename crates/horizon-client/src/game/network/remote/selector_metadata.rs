@@ -38,7 +38,7 @@ impl Game<'_> {
                 remote.selector_metadata_supported = false;
                 self.ui.registries.selector_tokens.clear();
                 log::warn!(
-                    "Horizon: selector metadata revision {revision} is unsupported; tokens disabled for this connection"
+                    "Rex: selector metadata revision {revision} is unsupported; tokens disabled for this connection"
                 );
             }
         }

@@ -179,12 +179,12 @@ impl Loading {
             if let Some(r) = &mut self.renderer
                 && let Err(e) = r.resume(size.width, size.height)
             {
-                log::warn!("Horizon: the window's surface did not come back: {e}");
+                log::warn!("Rex: the window's surface did not come back: {e}");
             }
             if let Some(boot) = &mut self.boot_renderer
                 && let Err(e) = boot.resume(size.width, size.height)
             {
-                log::warn!("Horizon: the window's surface did not come back: {e}");
+                log::warn!("Rex: the window's surface did not come back: {e}");
             }
             window.request_redraw();
             return;
@@ -383,7 +383,7 @@ impl Loading {
             } else if touch.phase == winit::event::TouchPhase::Ended
                 && !horizon_client::platform::pick_file()
             {
-                log::warn!("Horizon: no file picker to import resources with");
+                log::warn!("Rex: no file picker to import resources with");
             }
             return;
         }
@@ -428,7 +428,7 @@ impl Loading {
     /// and title panorama.
     pub(super) fn set_ui(&mut self, gui: UiResources, root: PathBuf) {
         log::info!(
-            "Horizon: loading the title artwork after {} ms",
+            "Rex: loading the title artwork after {} ms",
             self.started.elapsed().as_millis()
         );
         let additional = self
@@ -635,7 +635,7 @@ impl Loading {
             match boot.render(&batch, yaw, !console && !onboarding) {
                 Ok(drawn) => drawn,
                 Err(e) => {
-                    log::warn!("Horizon: loading screen frame failed: {e}");
+                    log::warn!("Rex: loading screen frame failed: {e}");
                     false
                 }
             }
@@ -645,7 +645,7 @@ impl Loading {
             match renderer.render(&frame) {
                 Ok(drawn) => drawn,
                 Err(e) => {
-                    log::warn!("Horizon: loading screen frame failed: {e}");
+                    log::warn!("Rex: loading screen frame failed: {e}");
                     false
                 }
             }
@@ -713,7 +713,7 @@ impl Loading {
             self.shown = true;
             startup::mark("loading_screen.shown");
             log::info!(
-                "Horizon: loading screen shown after {} ms",
+                "Rex: loading screen shown after {} ms",
                 self.started.elapsed().as_millis()
             );
             // The system's starting window stayed over the app until now (StarlingActivity).
@@ -762,7 +762,7 @@ impl Loading {
         // Follow the new generation after the failed startup's result was delivered.
         self.follow_loader(receiver, handle);
         self.failure = None;
-        log::info!("Horizon: resources imported, loading again");
+        log::info!("Rex: resources imported, loading again");
         Ok(())
     }
     /// The loading failure and where the resources were looked for, in the embedded Horizon
@@ -1056,7 +1056,7 @@ impl Loading {
         };
         drop(renderer_step);
         log::info!(
-            "Horizon: world renderer ready after {} ms",
+            "Rex: world renderer ready after {} ms",
             self.started.elapsed().as_millis()
         );
         let renderer_ms = renderer_at.elapsed().as_millis();
@@ -1128,7 +1128,7 @@ impl Loading {
         );
         game.settings.save(&Game::options_path());
         log::info!(
-            "Horizon: startup handoff {} ms (renderer {} ms, start_game {} ms)",
+            "Rex: startup handoff {} ms (renderer {} ms, start_game {} ms)",
             handoff_at.elapsed().as_millis(),
             renderer_ms,
             game_ms
@@ -1207,7 +1207,7 @@ impl ApplicationHandler for App {
             Step::Failed(e) => {
                 if let App::Loading(loading) = self {
                     if cfg!(target_os = "android") {
-                        log::error!("Horizon: {e}");
+                        log::error!("Rex: {e}");
                         loading.failure = Some(e.to_string());
                         return;
                     }

@@ -41,7 +41,7 @@ impl Game<'_> {
                 self.ui.screenshot_messages.insert(0, path);
                 self.finish_screenshot(&result, write.message);
             } else if let Err(error) = result {
-                log::warn!("Horizon: couldn't save the world icon: {error}");
+                log::warn!("Rex: couldn't save the world icon: {error}");
             }
         }
     }

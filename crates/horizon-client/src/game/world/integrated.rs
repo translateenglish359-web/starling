@@ -326,7 +326,7 @@ impl Integrated {
 impl Drop for Integrated {
     fn drop(&mut self) {
         if let Err(error) = self.halt() {
-            log::error!("Horizon: integrated server shutdown: {error}");
+            log::error!("Rex: integrated server shutdown: {error}");
         }
     }
 }
@@ -563,7 +563,7 @@ impl Game<'_> {
                 &ready_tx,
             );
             if let Err(e) = result {
-                log::error!("Horizon: integrated server: {e}");
+                log::error!("Rex: integrated server: {e}");
                 *server_flags.failure.lock().unwrap() = Some(e.to_string());
                 let _ = ready_tx.send(Err(e.to_string()));
             }
@@ -874,7 +874,7 @@ impl Game<'_> {
             }));
             if let Err(payload) = finished {
                 log::error!(
-                    "Horizon: the server capture could not be closed after the crash: {}",
+                    "Rex: the server capture could not be closed after the crash: {}",
                     super::dedicated::panic_message(payload.as_ref())
                 );
             }
@@ -883,9 +883,9 @@ impl Game<'_> {
             }));
             match stopped {
                 Ok(Ok(())) => {}
-                Ok(Err(e)) => log::error!("Horizon: crash shutdown: {e}"),
+                Ok(Err(e)) => log::error!("Rex: crash shutdown: {e}"),
                 Err(payload) => log::error!(
-                    "Horizon: crash shutdown panicked: {}",
+                    "Rex: crash shutdown panicked: {}",
                     super::dedicated::panic_message(payload.as_ref())
                 ),
             }
@@ -1273,7 +1273,7 @@ impl Game<'_> {
         match pending {
             Publish::Open(listener, settings) => {
                 if let Err(e) = host.hub.lan.listen_on(listener, true) {
-                    log::error!("Horizon: Open to LAN: {e}");
+                    log::error!("Rex: Open to LAN: {e}");
                 }
                 host.settings = settings;
                 host.hub.config.force_game_mode = settings.force_game_mode;
@@ -1511,7 +1511,7 @@ impl Game<'_> {
             .map(|starting| starting.handle);
         for mut server in self.integrated.take().into_iter().chain(starting) {
             if let Err(error) = server.halt() {
-                log::error!("Horizon: crashed integrated server: {error}");
+                log::error!("Rex: crashed integrated server: {error}");
             }
         }
         std::process::exit(101);

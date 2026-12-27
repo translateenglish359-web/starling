@@ -188,7 +188,7 @@ fn load_loot(
     let data = match LootData::load(root, overlay, defaults) {
         Ok(data) => Some(Arc::new(data)),
         Err(e) => {
-            log::warn!("Horizon: loot tables unavailable, structure containers stay empty: {e}");
+            log::warn!("Rex: loot tables unavailable, structure containers stay empty: {e}");
             None
         }
     };

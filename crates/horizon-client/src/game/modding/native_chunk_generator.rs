@@ -15,7 +15,7 @@ struct Adapter {
 impl ModChunkGenerator for Adapter {
     fn build_terrain(&self, chunk: &mut dyn EngineChunk) {
         let Ok(worker) = WorkerResources::get(chunk.registry()) else {
-            log::error!("Horizon: mod terrain has no resolved worker metadata");
+            log::error!("Rex: mod terrain has no resolved worker metadata");
             return;
         };
         self.generator.build_terrain(&mut Converting {

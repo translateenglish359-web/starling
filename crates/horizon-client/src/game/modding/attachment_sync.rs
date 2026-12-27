@@ -159,7 +159,7 @@ impl Game<'_> {
     pub(super) fn remote_attachment_sync(&mut self, data: &[u8]) {
         let message = match attachment_sync::decode(data) {
             Ok(message) => message,
-            Err(e) => return log::debug!("Horizon: a bad attachment sync: {e}"),
+            Err(e) => return log::debug!("Rex: a bad attachment sync: {e}"),
         };
         let Some(remote) = self.remote.as_mut() else {
             return;

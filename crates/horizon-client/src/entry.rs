@@ -39,7 +39,7 @@ pub fn prepare() -> Startup {
         Ok((launch, options))
     })();
     let (launch, options) = result.unwrap_or_else(|error| {
-        eprintln!("Horizon: {error}");
+        eprintln!("Rex: {error}");
         std::process::exit(game::exit_code::USAGE);
     });
     let Some(options) = options else {
@@ -245,7 +245,7 @@ pub fn start<G>(
             crate::diagnostics::fatal_error(&error.to_string());
         }
         if !missing_mods {
-            log::error!("Horizon: {error}");
+            log::error!("Rex: {error}");
         }
         logging::flush();
         // The report's path is the last line on stderr (crash::SAVED_LINE).
@@ -482,7 +482,7 @@ mod installation_tests {
                 ("game::other", &["third"], true)
             ]),
             vec![
-                "Horizon: first, second: game::tick: a patched copy was already installed; the game was not started"
+                "Rex: first, second: game::tick: a patched copy was already installed; the game was not started"
             ]
         );
         assert!(super::installation_refusals(&[]).is_empty());

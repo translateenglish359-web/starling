@@ -124,7 +124,7 @@ impl Game<'_> {
             }
         }
         if found && let Err(e) = servers::save_all(&file, &list, &hidden) {
-            log::warn!("Horizon: could not save {}: {e}", file.display());
+            log::warn!("Rex: could not save {}: {e}", file.display());
         }
     }
 

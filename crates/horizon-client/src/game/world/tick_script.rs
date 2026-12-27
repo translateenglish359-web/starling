@@ -74,7 +74,7 @@ impl Game<'_> {
             }
             let _ = std::fs::remove_file(&go);
             let Some(script) = std::fs::read_to_string(&path).ok().and_then(|t| parse(&t)) else {
-                log::warn!("Horizon: tick script {} is not a scenario", path.display());
+                log::warn!("Rex: tick script {} is not a scenario", path.display());
                 return;
             };
             self.tick_script.running = Some(script);

@@ -78,7 +78,7 @@ fn fill_behind<T: Send + Sync + 'static>(
     match spawned {
         Ok(handle) => Some(handle),
         Err(e) => {
-            log::warn!("Horizon: {name} not loaded ahead ({e}): loaded when first needed");
+            log::warn!("Rex: {name} not loaded ahead ({e}): loaded when first needed");
             None
         }
     }
@@ -282,7 +282,7 @@ impl StructureMobFinalizer {
             .get_or_init(|| {
                 let data = load(&self.root, self.item_data.defaults());
                 if data.is_none() {
-                    log::error!("Horizon: no mob data, structure mobs are finalized when loaded");
+                    log::error!("Rex: no mob data, structure mobs are finalized when loaded");
                 }
                 data
             })
@@ -346,7 +346,7 @@ impl StructureMobFinalizer {
         } else if let Some(r) = any.downcast_mut::<XoroshiroRandom>() {
             run(&mut level, r, difficulty, &mut m, reason, group)
         } else {
-            log::error!("Horizon: unknown region random, structure mobs are finalized when loaded");
+            log::error!("Rex: unknown region random, structure mobs are finalized when loaded");
             return None;
         };
         let mut mobs = vec![(m, raw)];

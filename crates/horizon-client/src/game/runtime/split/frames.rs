@@ -39,6 +39,6 @@ impl<'a> Split<'a> {
             );
             game.frame_stats.reset();
         }
-        log::info!("Horizon: splitscreen frames:{line}");
+        log::info!("Rex: splitscreen frames:{line}");
     }
 }

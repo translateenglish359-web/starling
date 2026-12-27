@@ -79,7 +79,7 @@ impl ViewedWorld {
                     self.unload_block_entities(key);
                     self.block_entities.insert(key, p.chunk.block_entities);
                 }
-                Err(e) => log::warn!("Horizon: {} chunk {} {}: {e}", self.level, p.x, p.z),
+                Err(e) => log::warn!("Rex: {} chunk {} {}: {e}", self.level, p.x, p.z),
             },
             C::ForgetLevelChunk(p) => {
                 let key = (p.pos[0], p.pos[1]);
@@ -102,7 +102,7 @@ impl ViewedWorld {
                     if let Some(chunk) = self.world.chunks.get_mut(&(x, z))
                         && let Err(e) = self.format.replace_biomes(Arc::make_mut(chunk), data)
                     {
-                        log::warn!("Horizon: {} biomes of chunk {x} {z}: {e}", self.level);
+                        log::warn!("Rex: {} biomes of chunk {x} {z}: {e}", self.level);
                     }
                 }
             }

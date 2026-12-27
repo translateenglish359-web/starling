@@ -31,7 +31,7 @@ pub(in crate::game) fn stage_runtime_sprites(
                     blocks.push(sprite.id.to_string());
                 }
             }
-            Err(error) => log::warn!("Horizon: runtime sprite {} skipped: {error}", sprite.id),
+            Err(error) => log::warn!("Rex: runtime sprite {} skipped: {error}", sprite.id),
         }
     }
     root.with_runtime_textures(files, blocks)

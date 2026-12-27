@@ -203,7 +203,7 @@ fn loaded_base_in(log: &ClampLog, name: &str, definition: Definition, base: f64)
     let logged = log.first(name);
     if logged {
         log::warn!(
-            "Horizon: a saved {name} base of {base} is outside its bounds [{min}, {max}] (a mod that widened them is not loaded): clamped"
+            "Rex: a saved {name} base of {base} is outside its bounds [{min}, {max}] (a mod that widened them is not loaded): clamped"
         );
     }
     (base.clamp(min, max), logged)

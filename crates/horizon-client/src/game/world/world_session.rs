@@ -112,7 +112,7 @@ impl Game<'_> {
                 world_content::Entry::Open => world_content::remember_running(),
                 world_content::Entry::Restart(set) => {
                     log::info!(
-                        "Horizon: {folder} plays with mods {set:?}, not the {:?} running: starting again",
+                        "Rex: {folder} plays with mods {set:?}, not the {:?} running: starting again",
                         world_content::running()
                     );
                     world_content::request_restart(
@@ -135,7 +135,7 @@ impl Game<'_> {
                          folder or turn it on in Options > Mods, then open the world again.",
                         world_content::names(&missing)
                     );
-                    log::warn!("Horizon: {folder}: {message}");
+                    log::warn!("Rex: {folder}: {message}");
                     let saves = std::env::current_dir()?.join("saves");
                     let title = self.title.get_or_insert_with(|| {
                         Title::new(saves, &self.options.resources, &self.gui.splashes)
@@ -182,7 +182,7 @@ impl Game<'_> {
                      Options > Mods, then create the world again.",
                     world_content::names(&missing)
                 );
-                log::warn!("Horizon: {folder}: {message}");
+                log::warn!("Rex: {folder}: {message}");
                 let saves = std::env::current_dir()?.join("saves");
                 let title = self.title.get_or_insert_with(|| {
                     Title::new(saves, &self.options.resources, &self.gui.splashes)
@@ -219,7 +219,7 @@ impl Game<'_> {
                         return Ok(());
                     }
                     for m in &missing {
-                        log::warn!("Horizon: {}", level_mods::describe(m));
+                        log::warn!("Rex: {}", level_mods::describe(m));
                     }
                 }
             }
@@ -230,7 +230,7 @@ impl Game<'_> {
             let world = std::env::current_dir()?.join("saves").join(folder);
             let packs = create.map_or(&[][..], |o| &o.data_packs[..]);
             if let Err(e) = horizon_client::datapack::install(dir, &world, packs) {
-                log::warn!("Horizon: data packs for {folder}: {e}");
+                log::warn!("Rex: data packs for {folder}: {e}");
             }
             let _ = std::fs::remove_dir_all(dir);
         }
@@ -241,7 +241,7 @@ impl Game<'_> {
         if let Some(o) = create.filter(|o| o.pack_dir.is_none()) {
             let world = std::env::current_dir()?.join("saves").join(folder);
             if let Err(e) = std::fs::create_dir_all(&world) {
-                log::warn!("Horizon: data packs for {folder}: {}: {e}", world.display());
+                log::warn!("Rex: data packs for {folder}: {}: {e}", world.display());
             } else {
                 let disabled: Vec<String> =
                     horizon_client::datapack::feature_packs(&self.vanilla_root())
@@ -252,7 +252,7 @@ impl Game<'_> {
                 let json = serde_json::json!({"enabled": o.data_packs, "disabled": disabled});
                 let file = world.join("datapacks.json");
                 if let Err(e) = std::fs::write(&file, json.to_string()) {
-                    log::warn!("Horizon: data packs for {folder}: {}: {e}", file.display());
+                    log::warn!("Rex: data packs for {folder}: {}: {e}", file.display());
                 }
             }
         }
@@ -261,7 +261,7 @@ impl Game<'_> {
             let game_dir = std::env::current_dir()?;
             let world = game_dir.join("saves").join(folder);
             if let Err(e) = horizon_client::datapack::install_new_world_packs(&game_dir, &world) {
-                log::warn!("Horizon: data packs for {folder}: {e}");
+                log::warn!("Rex: data packs for {folder}: {e}");
             }
         }
         // IntegratedServer.initServer's line, which other launchers read in `latest.log` to

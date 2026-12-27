@@ -269,7 +269,7 @@ impl Brewing {
     pub fn load(root: &Path, items: &Items, overlay: &PackOverlay) -> Self {
         let mut sources =
             horizon_items::recipe_sources::sources(root, overlay).unwrap_or_else(|e| {
-                log::warn!("Horizon: brewing recipes not loaded: {e}");
+                log::warn!("Rex: brewing recipes not loaded: {e}");
                 Vec::new()
             });
         sources.retain(|(id, _)| {

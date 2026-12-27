@@ -298,7 +298,7 @@ impl Sprites {
         let size = side_within(largest, layers, budget);
         if pixels {
             log::info!(
-                "Horizon: block sprites: {layers} layers at {size} px (largest {largest} px, budget {} MiB)",
+                "Rex: block sprites: {layers} layers at {size} px (largest {largest} px, budget {} MiB)",
                 budget >> 20
             );
         }
@@ -334,7 +334,7 @@ impl Sprites {
         });
         if largest_map.is_some() {
             let pbr_size = self.pbr_size;
-            log::info!("Horizon: LabPBR maps at {pbr_size} px, {layers} layers");
+            log::info!("Rex: LabPBR maps at {pbr_size} px, {layers} layers");
             for animation in &mut self.animations {
                 animation.materials = self.pbr[animation.layer as usize].each_ref().map(|map| {
                     map.as_ref().map(|(from, frames)| {
@@ -416,7 +416,7 @@ impl Sprites {
                 // `MissingTextureAtlasSprite.getLocation()`: vanilla models name the
                 // missing texture on purpose (block/air.json's particle), #853.
                 if name != "minecraft:missingno" {
-                    log::warn!("Horizon: using the missing texture for {name}: {e}");
+                    log::warn!("Rex: using the missing texture for {name}: {e}");
                 }
                 // MissingTextureAtlasSprite.generateMissingImage: 16x16,
                 // magenta and black quarters.

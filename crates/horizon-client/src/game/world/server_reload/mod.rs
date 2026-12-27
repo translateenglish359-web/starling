@@ -32,7 +32,7 @@ fn functions_store(
     let packs: Vec<_> = stack.builtin.iter().chain(stack.enabled_packs()).collect();
     let store = DataStore::load_with_conditions(&packs, conditions);
     for (id, e) in &store.errors {
-        log::warn!("Horizon: failed to load function {id}: {e}");
+        log::warn!("Rex: failed to load function {id}: {e}");
     }
     store
 }

@@ -34,7 +34,7 @@ pub fn pool(stack: &ResourceSource, vanilla: &Path, skip_if_modified: bool) -> S
                     pool.push('\n');
                 }
             }
-            Err(error) => log::warn!("Horizon: invalid texts/splashes.txt in {namespace}: {error}"),
+            Err(error) => log::warn!("Rex: invalid texts/splashes.txt in {namespace}: {error}"),
         }
     }
     pool

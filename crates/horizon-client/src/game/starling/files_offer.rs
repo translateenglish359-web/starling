@@ -57,7 +57,7 @@ pub(super) struct FilesOffer {
 pub(super) fn restart_moving_files() {
     crate::android::restart_app_saying(&horizon_client::lang::get_or(
         "starling.restart.files",
-        "Moving your files into the Starling folder…",
+        "Moving your files into the Rex folder…",
     ));
 }
 
@@ -79,7 +79,7 @@ pub(super) fn texts(stage: Stage) -> [&'static str; 4] {
         ],
         Stage::Waiting => [
             "Allow access to files",
-            "Turn on the switch for Starling in the screen that opened, then come back here.",
+            "Turn on the switch for Rex in the screen that opened, then come back here.",
             "Open it again",
             "Not now",
         ],

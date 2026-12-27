@@ -84,13 +84,13 @@ pub fn start(resources: PathBuf) {
             *shared() = match result {
                 Ok(()) => {
                     log::info!(
-                        "Horizon: the game files were prepared in {} s",
+                        "Rex: the game files were prepared in {} s",
                         started.elapsed().as_secs()
                     );
                     Stage::Done
                 }
                 Err(e) => {
-                    log::warn!("Horizon: the game files were not prepared: {e}");
+                    log::warn!("Rex: the game files were not prepared: {e}");
                     Stage::Failed(e)
                 }
             };
@@ -105,7 +105,7 @@ fn run(resources: &Path, started: Instant) -> Result<(), String> {
         .ok_or("No Java runtime is available for this architecture.")?;
     let server_jar = crate::accounts::server_jar()
         .ok_or("The game files are not all there: download them again.")?;
-    let library = crate::platform::library_dir().ok_or("Starling cannot find its own files.")?;
+    let library = crate::platform::library_dir().ok_or("Rex cannot find its own files.")?;
     let home = home();
     let kit = home.join("kit");
     unpack_kit(&kit)?;
@@ -150,7 +150,7 @@ fn run(resources: &Path, started: Instant) -> Result<(), String> {
         ],
     });
     if let Some(limit) = horizon_prepare::java::max_heap_mib() {
-        log::info!("Horizon: 32-bit preparation Java heap limit: {limit} MiB");
+        log::info!("Rex: 32-bit preparation Java heap limit: {limit} MiB");
     }
     *shared() = Stage::Preparing("Starting Java".into());
     let made = horizon_prepare::prepare(
@@ -164,7 +164,7 @@ fn run(resources: &Path, started: Instant) -> Result<(), String> {
             output: None,
         },
         &|line| {
-            log::info!("Horizon: preparing: {line}");
+            log::info!("Rex: preparing: {line}");
             *shared() = Stage::Preparing(line.to_owned());
         },
     )?;
@@ -197,7 +197,7 @@ fn run(resources: &Path, started: Instant) -> Result<(), String> {
 /// The fetched files' sounds into `kit`'s prepared folder (horizon-prepare's `sounds`).
 fn copy_sounds(kit: &Path) -> Result<(), String> {
     horizon_prepare::sounds(kit, Some(&crate::accounts::files_root()), &|line| {
-        log::info!("Horizon: preparing: {line}");
+        log::info!("Rex: preparing: {line}");
         *shared() = Stage::Preparing(line.to_owned());
     })
     .map(drop)
@@ -215,10 +215,10 @@ pub fn complete_sounds(resources: &Path) {
     }
     match add_sounds(resources) {
         Ok(()) => log::info!(
-            "Horizon: the game's sounds were added to {}",
+            "Rex: the game's sounds were added to {}",
             resources.display()
         ),
-        Err(e) => log::warn!("Horizon: the game's sounds were not added: {e}"),
+        Err(e) => log::warn!("Rex: the game's sounds were not added: {e}"),
     }
 }
 
@@ -237,7 +237,7 @@ pub fn drop_downloads(resources: &Path) {
         .name("drop-downloads".into())
         .spawn(crate::accounts::drop_files)
     {
-        log::warn!("Horizon: the fetched game files stay: {e}");
+        log::warn!("Rex: the fetched game files stay: {e}");
     }
 }
 
@@ -258,7 +258,7 @@ fn add_sounds(resources: &Path) -> Result<(), String> {
     std::os::unix::fs::symlink(resources, &target)
         .map_err(|e| format!("{}: {e}", target.display()))?;
     let copied = horizon_prepare::sounds(&kit, Some(&crate::accounts::files_root()), &|line| {
-        log::info!("Horizon: adding the sounds: {line}")
+        log::info!("Rex: adding the sounds: {line}")
     });
     let _ = std::fs::remove_file(&target);
     copied.map(drop)
@@ -286,7 +286,7 @@ pub fn skin() -> Option<PathBuf> {
     {
         Ok(()) => Some(dir),
         Err(e) => {
-            log::warn!("Horizon: the setup's skin did not unpack: {e}");
+            log::warn!("Rex: the setup's skin did not unpack: {e}");
             None
         }
     }
@@ -310,9 +310,9 @@ pub fn put_shader_pack(game_folder: &Path) {
         .and_then(|()| std::fs::write(dir.join("StarlingVisuals.zip"), &bytes))
         .and_then(|()| std::fs::write(&marker, &stamp))
     {
-        Ok(()) => log::info!("Horizon: Starling Visuals put in {}", dir.display()),
+        Ok(()) => log::info!("Rex: Rex Visuals put in {}", dir.display()),
         Err(e) => log::warn!(
-            "Horizon: Starling Visuals could not be put in {}: {e}",
+            "Rex: Rex Visuals could not be put in {}: {e}",
             dir.display()
         ),
     }
@@ -343,7 +343,7 @@ fn crc32(bytes: &[u8]) -> u32 {
 /// The kit the app carries, over `dir` (its sources replaced, horizon-prepare's work kept).
 fn unpack_kit(dir: &Path) -> Result<(), String> {
     let bytes = crate::platform::asset("prepare-kit.zip")
-        .ok_or("Starling's preparer is missing from the app: install it again.")?;
+        .ok_or("Rex's preparer is missing from the app: install it again.")?;
     install::reset_kit_sources(dir)?;
     unpack(&bytes, dir)
 }

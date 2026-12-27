@@ -323,7 +323,7 @@ pub fn upload_skin(key: String, png: Vec<u8>, slim: bool) -> bool {
                 Upload::Sent
             }
             Err(e) => {
-                log::warn!("Starling: the skin was not uploaded: {e}");
+                log::warn!("Rex: the skin was not uploaded: {e}");
                 Upload::Failed(e)
             }
         };
@@ -392,7 +392,7 @@ fn keep_renewing() {
                 match renew(generation) {
                     Ok(state) => finish(generation, Ok(state)),
                     Err(_) => log::warn!(
-                        "Starling: background account renewal failed; open Accounts to sign in again."
+                        "Rex: background account renewal failed; open Accounts to sign in again."
                     ),
                 }
             }
@@ -566,7 +566,7 @@ pub fn download_files() {
             let progress = |p: Progress| {
                 if p.files == 0 && p.transfer_started.is_none() {
                     log::info!(
-                        "Starling: verifying and fetching {} game files ({} MB)",
+                        "Rex: verifying and fetching {} game files ({} MB)",
                         p.files_total,
                         p.bytes_total / 1_000_000
                     );
@@ -602,14 +602,14 @@ pub fn download_files() {
         s.files = match result {
             Ok(()) => {
                 log::info!(
-                    "Starling: game files verified in {:.1} s",
+                    "Rex: game files verified in {:.1} s",
                     started.elapsed().as_secs_f64()
                 );
                 Files::Ready
             }
             Err(_) if cancel.load(Ordering::Relaxed) => Files::Missing,
             Err(e) => {
-                log::warn!("Horizon: the game files were not fetched: {e}");
+                log::warn!("Rex: the game files were not fetched: {e}");
                 Files::Failed(e)
             }
         };
@@ -635,7 +635,7 @@ pub fn drop_files() {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
             Err(e) => {
-                log::warn!("Horizon: the fetched game files stay: {e}");
+                log::warn!("Rex: the fetched game files stay: {e}");
                 return;
             }
         }
@@ -643,8 +643,8 @@ pub fn drop_files() {
         s.files_seen = true;
     }
     match std::fs::remove_dir_all(&aside) {
-        Ok(()) => log::info!("Horizon: the fetched game files went, the prepared ones are in use"),
-        Err(e) => log::warn!("Horizon: the fetched game files did not all go: {e}"),
+        Ok(()) => log::info!("Rex: the fetched game files went, the prepared ones are in use"),
+        Err(e) => log::warn!("Rex: the fetched game files did not all go: {e}"),
     }
 }
 

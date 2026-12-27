@@ -7685,7 +7685,7 @@ impl Game<'_> {
             .window
             .clone()
             .ok_or("no window for graphics recovery")?;
-        log::warn!("Horizon: rebuilding the renderer after graphics device loss");
+        log::warn!("Rex: rebuilding the renderer after graphics device loss");
         self.shader_pack_lost_device();
         // Drop the old surface and device before opening another on this window.
         let mut old = self
@@ -7696,7 +7696,7 @@ impl Game<'_> {
         // offer GPU culling, until Horizon restarts (`graphics::lose_gpu_culling`).
         if old.gpu_frame() {
             log::warn!(
-                "Horizon: GPU culling off until the next start: the graphics device was lost in one of its frames"
+                "Rex: GPU culling off until the next start: the graphics device was lost in one of its frames"
             );
             horizon_client::graphics::lose_gpu_culling();
         }
@@ -7725,7 +7725,7 @@ impl Game<'_> {
         )?;
         (renderer.screenshot, renderer.screenshot_result) = (screenshot, screenshot_result);
         self.adopt_renderer(renderer);
-        log::info!("Horizon: graphics device recovered; rebuilding world meshes");
+        log::info!("Rex: graphics device recovered; rebuilding world meshes");
         Ok(())
     }
     /// A translated message for the player the game acts for: `overlay` is
@@ -8304,7 +8304,7 @@ impl Game<'_> {
                 {
                     Ok(_) => true,
                     Err(e) => {
-                        log::warn!("Horizon: failed to save changed chunks: {e}");
+                        log::warn!("Rex: failed to save changed chunks: {e}");
                         false
                     }
                 }
@@ -10779,7 +10779,7 @@ impl Game<'_> {
                     // (`tick_world_icon`): a failure tries again a second
                     // later, as `tryTakeScreenshotIfNeeded` does.
                     if !consumed && let Some(Err(error)) = finished {
-                        log::warn!("Horizon: couldn't save the world icon: {error}");
+                        log::warn!("Rex: couldn't save the world icon: {error}");
                     }
                     if rendered {
                         self.frame_stats.record(elapsed.as_secs_f32() * 1000.0);
@@ -10798,7 +10798,7 @@ impl Game<'_> {
                         if self.frames == 0 {
                             // The launcher times Play to this line (launcher/src/perf.rs).
                             log::info!(
-                                "Horizon: first frame after {} ms",
+                                "Rex: first frame after {} ms",
                                 self.started.elapsed().as_millis()
                             );
                             // Runs that skip the loading screen show the window here.
@@ -11699,7 +11699,7 @@ pub(crate) fn run_with(
         // launcher: a window says where to get it. Scripts and servers get
         // the error.
         if !options.offscreen && !synchronous_startup(&options) {
-            log::error!("Horizon: {error}");
+            log::error!("Rex: {error}");
             let settings = Settings::load(&Game::options_path());
             return no_resources::show(&vanilla_root, &settings);
         }
@@ -11733,7 +11733,7 @@ pub(crate) fn run_with(
         horizon_client::graphics::apply_mobile_defaults(tier, &mut early_settings);
         early_settings.save(&options_txt);
         log::info!(
-            "Horizon: first start on a {} tier device: render distance {}, resolution {}%",
+            "Rex: first start on a {} tier device: render distance {}, resolution {}%",
             tier.name(),
             early_settings.render_distance,
             early_settings.horizon.resolution_scale
@@ -11750,10 +11750,10 @@ pub(crate) fn run_with(
                 && horizon_client::graphics::lift_old_mobile_resolution(&mut early_settings)
             {
                 early_settings.save(&options_txt);
-                log::info!("Horizon: resolution scale from an old phone default to 100%");
+                log::info!("Rex: resolution scale from an old phone default to 100%");
             }
             if let Err(e) = std::fs::write(&marker, b"") {
-                log::warn!("Horizon: {}: {e}", marker.display());
+                log::warn!("Rex: {}: {e}", marker.display());
             }
         }
     }
@@ -11863,7 +11863,7 @@ pub(crate) fn run_with(
         &options.mods,
     )
     .or_else(|e| {
-        log::warn!("Horizon: resource packs not applied: {e}");
+        log::warn!("Rex: resource packs not applied: {e}");
         pack_error = Some(e.to_string());
         mods::content_root(&vanilla_root, &options.mods)
     })?;

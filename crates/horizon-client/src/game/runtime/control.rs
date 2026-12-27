@@ -377,7 +377,7 @@ impl Game<'_> {
     pub(super) fn replay_line(&mut self, line: &str, event_loop: &dyn EventLoopCtl) {
         let (reply, _) = std::sync::mpsc::channel();
         if let Err(e) = self.control_command(line, &reply, event_loop) {
-            log::warn!("Horizon: replay: {line}: {e}");
+            log::warn!("Rex: replay: {line}: {e}");
         }
     }
 

@@ -192,7 +192,7 @@ pub fn main() {
         .map_err(|e| e.to_string())
         .and_then(|exe| open(exe.parent().expect("executable parent")));
     let opened = result.unwrap_or_else(|error| {
-        eprintln!("Horizon: refusing native startup: {error}");
+        eprintln!("Rex: refusing native startup: {error}");
         std::process::exit(1);
     });
     crate::main_with(opened.entries, &opened.slots, opened.built, startup);

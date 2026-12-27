@@ -450,7 +450,7 @@ fn thread_name(side: &str) -> String {
 
 /// What starts the stderr line naming a saved report, the path follows: the Launch API's
 /// promise to launchers (docs/api/launch.md), so it never changes within a line of that API.
-pub const SAVED_LINE: &str = "Horizon: crash report saved to ";
+pub const SAVED_LINE: &str = "Rex: crash report saved to ";
 
 /// What runs on each report before it is saved ([`on_report`]).
 pub type ReportHook = fn(&Path, &Report);
@@ -501,7 +501,7 @@ fn deliver(home: &Path, report: Report) -> Option<PathBuf> {
             Some(path)
         }
         Err(e) => {
-            eprintln!("Horizon: could not save a crash report: {e}");
+            eprintln!("Rex: could not save a crash report: {e}");
             eprintln!("{}", report.text());
             None
         }
@@ -561,7 +561,7 @@ pub fn report_memory_limit(home: &Path, side: &'static str, message: String) {
     };
     match report.save(home) {
         Ok(path) => eprintln!("{SAVED_LINE}{}", path.display()),
-        Err(e) => eprintln!("Horizon: could not save a crash report: {e}"),
+        Err(e) => eprintln!("Rex: could not save a crash report: {e}"),
     }
 }
 

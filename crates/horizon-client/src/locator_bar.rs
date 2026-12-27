@@ -166,7 +166,7 @@ impl WaypointStyles {
                 {
                     out.insert(format!("{namespace}:{name}"), style);
                 } else {
-                    log::warn!("Horizon: invalid waypoint style {path}");
+                    log::warn!("Rex: invalid waypoint style {path}");
                 }
             }
         }

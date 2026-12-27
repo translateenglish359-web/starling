@@ -224,7 +224,7 @@ fn report(limit: u64, live: u64, wanted: u64) {
     }
     let mut buf = [0u8; 192];
     let mut at = 0;
-    at += put(&mut buf[at..], b"Horizon: the hard memory limit of ");
+    at += put(&mut buf[at..], b"Rex: the hard memory limit of ");
     at += number(&mut buf[at..], limit >> 20);
     at += put(&mut buf[at..], b" MiB is reached (holding ");
     at += number(&mut buf[at..], live >> 20);

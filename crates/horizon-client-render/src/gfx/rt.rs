@@ -308,7 +308,7 @@ impl RtWorld {
             if built.len() as u64 == self.blas_built || self.blas_built % 1024 < built.len() as u64
             {
                 log::info!(
-                    "Horizon renderer: ray tracing BLASes built: {}",
+                    "Rex renderer: ray tracing BLASes built: {}",
                     self.blas_built
                 );
             }
@@ -375,7 +375,7 @@ impl RtWorld {
         self.tlas_filled = filled;
         self.tlas_generation = self.generation;
         self.tlas_built = true;
-        log::info!("Horizon renderer: TLAS rebuilt with {filled} ray-tracing sections");
+        log::info!("Rex renderer: TLAS rebuilt with {filled} ray-tracing sections");
     }
 }
 

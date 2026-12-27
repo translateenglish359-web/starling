@@ -1505,7 +1505,7 @@ impl ResolvedSources {
             false
         });
         for (count, first) in unregistered.into_values() {
-            log::error!("Horizon: {first}; {count} recipe file(s) with it left out");
+            log::error!("Rex: {first}; {count} recipe file(s) with it left out");
         }
         let listened = mod_api::__private::listened(mod_api::HookId::Ingredient);
         let recipes = sources

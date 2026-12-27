@@ -114,7 +114,7 @@ impl Lookup {
                     let _ = send.send((ask, answer));
                 });
             if let Err(e) = asked {
-                log::warn!("Horizon: Ely.by skin: {e}");
+                log::warn!("Rex: Ely.by skin: {e}");
             }
         }
         self.kept.get(&key).cloned().flatten()
@@ -161,7 +161,7 @@ impl Lookup {
                 let _ = std::fs::create_dir_all(dir);
             }
             if let Err(e) = std::fs::write(file, serde_json::Value::Object(names).to_string()) {
-                log::warn!("Horizon: could not keep Ely.by's skins: {e}");
+                log::warn!("Rex: could not keep Ely.by's skins: {e}");
             }
         }
     }

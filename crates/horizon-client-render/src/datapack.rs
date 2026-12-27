@@ -333,7 +333,7 @@ pub fn seed_create_world(game_dir: &Path) -> Option<(PathBuf, Vec<String>)> {
     match seeded {
         Ok(dir) => Some((dir, ids)),
         Err(e) => {
-            log::warn!("Horizon: data packs for new worlds: {e}");
+            log::warn!("Rex: data packs for new worlds: {e}");
             None
         }
     }
@@ -369,7 +369,7 @@ pub fn copy_pack(path: &Path, dir: &Path) -> bool {
     fn copy_dir(from: &Path, at: &Path) -> bool {
         let mut whole = true;
         if let Err(e) = std::fs::create_dir_all(at) {
-            log::warn!("Horizon: {} is not made: {e}", at.display());
+            log::warn!("Rex: {} is not made: {e}", at.display());
             whole = false;
         }
         for entry in std::fs::read_dir(from).into_iter().flatten().flatten() {
@@ -382,7 +382,7 @@ pub fn copy_pack(path: &Path, dir: &Path) -> bool {
                     Ok(_) => true,
                     Err(e) => {
                         log::warn!(
-                            "Horizon: {} is not copied into the pack: {e}",
+                            "Rex: {} is not copied into the pack: {e}",
                             path.display()
                         );
                         false

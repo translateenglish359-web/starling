@@ -156,7 +156,7 @@ fn download(
         quiet = if now > have { 0 } else { quiet + 1 };
         if let Err(e) = tried {
             log::warn!(
-                "Horizon: {} stopped at {now} of {} bytes ({e}); trying again",
+                "Rex: {} stopped at {now} of {} bytes ({e}); trying again",
                 fetch.file,
                 fetch.size
             );

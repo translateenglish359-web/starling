@@ -82,13 +82,13 @@ pub fn resource_tags<T: Clone + Ord>(
                         .map_err(|e| e.to_string())
                 });
             if let Err(e) = result {
-                log::warn!("Horizon: damage tag {id} is not read: {e}");
+                log::warn!("Rex: damage tag {id} is not read: {e}");
             }
         }
     }
     let built = tags.build(lookup).map_err(|e| invalid(e.to_string()))?;
     for id in built.missing.keys() {
-        log::warn!("Horizon: damage tag {id} has unresolved required entries");
+        log::warn!("Rex: damage tag {id} has unresolved required entries");
     }
     Ok(built.tags)
 }

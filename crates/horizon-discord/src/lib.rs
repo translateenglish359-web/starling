@@ -260,7 +260,7 @@ pub fn start(automated: bool) {
         Ok(handle) => {
             let _ = THREAD.set(handle.thread().clone());
         }
-        Err(e) => log::warn!("Horizon: no Discord presence: {e}"),
+        Err(e) => log::warn!("Rex: no Discord presence: {e}"),
     }
 }
 
@@ -348,7 +348,7 @@ fn run() {
         match c.set_activity(activity(wanted.status, wanted.since)) {
             Ok(()) => sent = Some((wanted, now)),
             Err(e) => {
-                log::info!("Horizon: Discord presence disconnected ({e})");
+                log::info!("Rex: Discord presence disconnected ({e})");
                 client = None;
                 sent = None;
             }
@@ -470,11 +470,11 @@ impl Client {
             };
             match client.handshake() {
                 Ok(()) => {
-                    log::info!("Horizon: connected to Discord for Rich Presence");
+                    log::info!("Rex: connected to Discord for Rich Presence");
                     Some(client)
                 }
                 Err(e) => {
-                    log::debug!("Horizon: Discord at {} refused: {e}", path.display());
+                    log::debug!("Rex: Discord at {} refused: {e}", path.display());
                     None
                 }
             }
@@ -502,7 +502,7 @@ impl Client {
             match read_frame(&mut self.pipe)? {
                 (FRAME, frame) if ours(&frame) => {
                     if frame["evt"] == "ERROR" {
-                        log::info!("Horizon: Discord presence: {}", frame["data"]["message"]);
+                        log::info!("Rex: Discord presence: {}", frame["data"]["message"]);
                     }
                     return Ok(());
                 }

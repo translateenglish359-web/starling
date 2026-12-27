@@ -196,7 +196,7 @@ impl Game<'_> {
                     Ok(release) => {
                         if let Some(r) = &release {
                             log::info!(
-                                "Horizon: Starling {} is out (this is {current})",
+                                "Rex: Rex {} is out (this is {current})",
                                 r.version
                             );
                         }
@@ -205,7 +205,7 @@ impl Game<'_> {
                             .unwrap_or_else(PoisonError::into_inner)
                             .release = release;
                     }
-                    Err(e) => log::info!("Horizon: could not look for a newer Starling: {e}"),
+                    Err(e) => log::info!("Rex: could not look for a newer Rex: {e}"),
                 });
             return;
         }
@@ -264,7 +264,7 @@ impl Game<'_> {
         let version = &release.version;
         let (title, body, buttons): (String, String, &[&str]) = match &stage {
             Stage::Ask => (
-                format!("Starling {version} is out"),
+                format!("Rex {version} is out"),
                 format!(
                     "Update now? Starling downloads it ({} MB) and Android installs it over this \
                      one: your worlds and settings stay.",
@@ -273,12 +273,12 @@ impl Game<'_> {
                 &["Update", "Tomorrow", "No"],
             ),
             Stage::Downloading => (
-                format!("Downloading Starling {version}"),
+                format!("Downloading Rex {version}"),
                 format!("{} of {} MB", mb(done), mb(total)),
                 &["Cancel"],
             ),
             Stage::Installing => (
-                format!("Install Starling {version}"),
+                format!("Install Rex {version}"),
                 "Android asks to install the update (the first time, to allow installs from \
                  Starling). Once it is in, open Starling again."
                     .into(),
@@ -424,7 +424,7 @@ impl Game<'_> {
                         .spawn(move || {
                             let result = download(&release, &shared, &cancel);
                             if let Err(e) = &result {
-                                log::warn!("Horizon: the update did not download: {e}");
+                                log::warn!("Rex: the update did not download: {e}");
                             }
                             shared
                                 .lock()

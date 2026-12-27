@@ -783,7 +783,7 @@ impl BlueMap {
             .name("BlueMap".into())
             .spawn(move || fetch(inner));
         if let Err(e) = spawned {
-            log::warn!("Horizon: BlueMap worker: {e}");
+            log::warn!("Rex: BlueMap worker: {e}");
         }
     }
     /// The player's block position: tiles are downloaded around it. Called
@@ -1234,7 +1234,7 @@ impl Worker {
         }
         state.queue.clear();
         let base = inner.base.get().map_or("", String::as_str);
-        log::debug!("Horizon: BlueMap at {base} isn't answering");
+        log::debug!("Rex: BlueMap at {base} isn't answering");
         self.backoff = (self.backoff * 2).min(MAX_BACKOFF);
     }
     fn answered(&mut self) {
@@ -1466,20 +1466,20 @@ impl Worker {
         }
         let Some(candidate) = inner.probes.get(self.probed) else {
             detect::remember(&inner.dir, None, SystemTime::now());
-            log::debug!("Horizon: no BlueMap found for {}", inner.level);
+            log::debug!("Rex: no BlueMap found for {}", inner.level);
             return self.found_nothing(inner);
         };
         self.probed += 1;
         let started = Instant::now();
         if detect::probe(&self.agent, candidate) {
-            log::info!("Horizon: found the server's BlueMap");
-            log::debug!("Horizon: BlueMap at {candidate}");
+            log::info!("Rex: found the server's BlueMap");
+            log::debug!("Rex: BlueMap at {candidate}");
             detect::remember(&inner.dir, Some(candidate), SystemTime::now());
             let _ = inner.base.set(candidate.clone());
             self.claim = None;
             return Duration::ZERO;
         }
-        log::debug!("Horizon: no BlueMap at {candidate}");
+        log::debug!("Rex: no BlueMap at {candidate}");
         detect::GAP.saturating_sub(started.elapsed())
     }
     /// The server has no map: what was cached of an earlier one isn't drawn.

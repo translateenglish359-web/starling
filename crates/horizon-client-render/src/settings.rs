@@ -768,7 +768,7 @@ impl Settings {
     pub fn save(&self, path: &Path) {
         self.describe_for_crashes();
         if let Err(e) = fs::write(path, self.serialize()) {
-            log::warn!("Horizon: options.txt is not saved: {e}");
+            log::warn!("Rex: options.txt is not saved: {e}");
         }
         if let Some(dir) = path.parent() {
             self.horizon.save(dir);

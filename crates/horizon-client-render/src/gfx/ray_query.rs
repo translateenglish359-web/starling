@@ -64,7 +64,7 @@ pub(super) fn note_offer(adapter: &wgpu::Adapter) {
     if offered {
         crate::graphics::set_ray_tracing_missing(None);
         log::info!(
-            "Horizon renderer: {} offers ray queries (the Ray Tracing switch is available)",
+            "Rex renderer: {} offers ray queries (the Ray Tracing switch is available)",
             info.name
         );
         return;
@@ -93,7 +93,7 @@ pub(super) fn note_offer(adapter: &wgpu::Adapter) {
     {
         crate::graphics::set_ray_tracing_missing(None);
         log::info!(
-            "Horizon renderer: Metal offers no ray queries; the Ray Tracing switch stays off"
+            "Rex renderer: Metal offers no ray queries; the Ray Tracing switch stays off"
         );
     }
 }
@@ -118,7 +118,7 @@ pub(super) fn features(adapter: &wgpu::Adapter) -> wgpu::Features {
             );
         } else {
             log::info!(
-                "Horizon renderer: ray queries on ({} on {:?})",
+                "Rex renderer: ray queries on ({} on {:?})",
                 info.name,
                 info.backend
             );

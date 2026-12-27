@@ -285,7 +285,7 @@ pub(super) fn add(mesher: &Mesher<'_>, tints: &mut Tints<'_>, out: &mut SectionM
         if asked.is_err() {
             batch.refuse(String::new());
             if !renderer.failed.swap(true, Ordering::Relaxed) {
-                log::warn!("Horizon: a section geometry renderer panicked; it is asked no more");
+                log::warn!("Rex: a section geometry renderer panicked; it is asked no more");
             }
             continue;
         }
@@ -299,7 +299,7 @@ pub(super) fn add(mesher: &Mesher<'_>, tints: &mut Tints<'_>, out: &mut SectionM
             Some(why) => {
                 if !renderer.refused.swap(true, Ordering::Relaxed) {
                     log::warn!(
-                        "Horizon: section geometry for the section at {origin:?} was refused: {why}"
+                        "Rex: section geometry for the section at {origin:?} was refused: {why}"
                     );
                 }
             }

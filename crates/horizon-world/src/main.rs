@@ -194,7 +194,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
 
 fn main() {
     if let Err(error) = run(&std::env::args().skip(1).collect::<Vec<_>>()) {
-        eprintln!("Horizon: {error}");
+        eprintln!("Rex: {error}");
         std::process::exit(2);
     }
 }

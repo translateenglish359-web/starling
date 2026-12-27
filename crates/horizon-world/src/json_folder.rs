@@ -187,7 +187,7 @@ pub fn list(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(e) => {
-                    log::warn!("Horizon: failed to list an entry of {}: {e}", dir.display());
+                    log::warn!("Rex: failed to list an entry of {}: {e}", dir.display());
                     continue;
                 }
             };
@@ -195,7 +195,7 @@ pub fn list(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
             if path.is_dir() {
                 match fs::read_dir(&path) {
                     Ok(list) => stack.push(list),
-                    Err(e) => log::warn!("Horizon: failed to list {}: {e}", path.display()),
+                    Err(e) => log::warn!("Rex: failed to list {}: {e}", path.display()),
                 }
             } else if path.extension().is_some_and(|e| e == "json") {
                 files.push(path);

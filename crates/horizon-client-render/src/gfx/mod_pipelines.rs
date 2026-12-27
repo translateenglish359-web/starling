@@ -260,7 +260,7 @@ impl ModPipelines {
         }
         for (slot, built, error) in refused {
             if set.invalidate(slot) {
-                log::warn!("Horizon: {}", gpu_refusal(built, &error));
+                log::warn!("Rex: {}", gpu_refusal(built, &error));
             }
         }
         for (slot, pipeline) in pipelines.iter().enumerate() {

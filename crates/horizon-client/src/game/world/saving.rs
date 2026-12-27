@@ -146,7 +146,7 @@ impl Game<'_> {
             && self.pending_entry.is_none()
         {
             if let Some(server) = &self.integrated {
-                log::info!("Horizon: saving the world, the game left the screen");
+                log::info!("Rex: saving the world, the game left the screen");
                 // Out of sight the world waits as saved; the next frame pauses it or not again.
                 if !self.is_published() {
                     server.set_paused(true);
@@ -159,15 +159,15 @@ impl Game<'_> {
                             saves.push(g.save.clone());
                             log_when_written(saves, started);
                         }
-                        Err(e) => log::warn!("Horizon: failed to save the world: {e}"),
+                        Err(e) => log::warn!("Rex: failed to save the world: {e}"),
                     }
                 });
             } else if self.remote.is_none() {
-                log::info!("Horizon: saving the world, the game left the screen");
+                log::info!("Rex: saving the world, the game left the screen");
                 let started = Instant::now();
                 match self.save_game_with(false) {
                     Ok(()) => log_when_written(vec![self.save.clone()], started),
-                    Err(e) => log::warn!("Horizon: failed to save the world: {e}"),
+                    Err(e) => log::warn!("Rex: failed to save the world: {e}"),
                 }
             }
         }
@@ -449,15 +449,15 @@ fn log_when_written(saves: Vec<Arc<SaveDir>>, started: Instant) {
             horizon_client::save::later::flush();
             match written {
                 Ok(()) => log::info!(
-                    "Horizon: the world is saved ({:.2} s)",
+                    "Rex: the world is saved ({:.2} s)",
                     started.elapsed().as_secs_f32()
                 ),
-                Err(e) => log::warn!("Horizon: failed to save the world: {e}"),
+                Err(e) => log::warn!("Rex: failed to save the world: {e}"),
             }
             horizon_client::logging::flush();
         });
     if let Err(e) = waiter {
-        log::warn!("Horizon: could not wait for the save: {e}");
+        log::warn!("Rex: could not wait for the save: {e}");
     }
 }
 

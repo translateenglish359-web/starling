@@ -597,7 +597,7 @@ pub fn resource_root_noting_build(
     let reuse = |out: PathBuf| {
         // A reused root warns as the build did.
         let warnings = fs::read_to_string(out.join(WARNINGS)).unwrap_or_default();
-        warnings.lines().for_each(|w| log::warn!("Horizon: {w}"));
+        warnings.lines().for_each(|w| log::warn!("Rex: {w}"));
         // Used again: kept another day. Marked beside the root, not in it: the pack overlay
         // laid over the root reads its files, and a rewritten one would rebuild it (#12403).
         let _ = fs::write(used_path(&out), b"");
@@ -643,7 +643,7 @@ pub fn resource_root_noting_build(
     on_build();
     if has_content {
         for warning in build_with_conditions(base, jar_store, mods, &out, inventory, conditions)? {
-            log::warn!("Horizon: {warning}");
+            log::warn!("Rex: {warning}");
         }
     } else {
         // Code-only packages still own an inventory generation, but need no

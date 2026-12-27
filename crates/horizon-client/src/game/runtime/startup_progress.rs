@@ -46,7 +46,7 @@ static PROGRESS: OnceLock<Arc<ModProgress>> = OnceLock::new();
 pub(crate) fn install(dedicated: bool) {
     let progress = PROGRESS.get_or_init(|| Arc::new(ModProgress::new(dedicated)));
     if let Err(error) = mod_api::__private::game::install_startup_screen(progress.clone()) {
-        log::warn!("Horizon: {error}");
+        log::warn!("Rex: {error}");
     }
 }
 

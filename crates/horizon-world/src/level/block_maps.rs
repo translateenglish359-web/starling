@@ -89,7 +89,7 @@ impl BlockMaps {
                 (Some(ignite), Some(burn)) => {
                     maps.flammable.insert(block.to_owned(), (ignite, burn));
                 }
-                _ => log::warn!("Horizon: neoforge:flammable {block}: not a Flammable, skipped"),
+                _ => log::warn!("Rex: neoforge:flammable {block}: not a Flammable, skipped"),
             }
         }
         for (block, value) in oxidizables {
@@ -99,7 +99,7 @@ impl BlockMaps {
                     maps.oxidizes_to.insert(block.to_owned(), full(next));
                 }
                 None => {
-                    log::warn!("Horizon: neoforge:oxidizables {block}: not an Oxidizable, skipped")
+                    log::warn!("Rex: neoforge:oxidizables {block}: not an Oxidizable, skipped")
                 }
             }
         }
@@ -109,12 +109,12 @@ impl BlockMaps {
                     inverse(&mut maps.unwaxes_to, full(waxed), block, &rank);
                     maps.waxes_to.insert(block.to_owned(), full(waxed));
                 }
-                None => log::warn!("Horizon: neoforge:waxables {block}: not a Waxable, skipped"),
+                None => log::warn!("Rex: neoforge:waxables {block}: not a Waxable, skipped"),
             }
         }
         for cycle in cycles(&maps.scrapes_to) {
             log::error!(
-                "Horizon: neoforge:oxidizables: the oxidation chain loops through {}; scraping is left out for those blocks",
+                "Rex: neoforge:oxidizables: the oxidation chain loops through {}; scraping is left out for those blocks",
                 cycle.join(" -> ")
             );
             for block in &cycle {

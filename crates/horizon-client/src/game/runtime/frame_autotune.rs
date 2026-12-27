@@ -34,7 +34,7 @@ pub(super) fn observe(
         && let Some(on) = culling.observe(cpu_ms, gpu_ms, frame_ms)
     {
         log::info!(
-            "Horizon: GPU Culling Auto turns it {} ({})",
+            "Rex: GPU Culling Auto turns it {} ({})",
             if on { "on" } else { "off" },
             culling.state()
         );
@@ -54,7 +54,7 @@ pub(super) fn observe(
             dynamic.observe(gpu_ms, frame_ms, g.resolution_scale, g.target_fps, pace)
         {
             // Debug only: it changes as often as the scene does, which would flood the log.
-            log::debug!("Horizon: Dynamic Resolution sets the world to {scale}%");
+            log::debug!("Rex: Dynamic Resolution sets the world to {scale}%");
             apply_world_post(r, g, scale);
         }
     }

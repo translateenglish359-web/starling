@@ -1895,7 +1895,7 @@ impl Game<'_> {
             .map(|(key, entities)| (*key, entities.len()))
             .collect();
         if let Err(e) = self.save.save_entities_later(chunks) {
-            log::warn!("Horizon: failed to save entities: {e}");
+            log::warn!("Rex: failed to save entities: {e}");
         }
         for (chunk, count) in counts {
             self.native_entities_unload(self.dim.id(), [chunk.0, chunk.1], count);

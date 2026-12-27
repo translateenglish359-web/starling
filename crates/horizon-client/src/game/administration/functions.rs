@@ -151,7 +151,7 @@ pub(super) fn overlay_files(
     let mut files = DataStore::load(&[&stack.content]).files;
     for (path, bytes) in contributed {
         if let Err(e) = serde_json::from_slice::<Box<serde_json::value::RawValue>>(&bytes) {
-            log::warn!("Horizon: a native mod's data pack file {path} is not JSON, skipped: {e}");
+            log::warn!("Rex: a native mod's data pack file {path} is not JSON, skipped: {e}");
             continue;
         }
         files.entry(path).or_default().push(bytes);
@@ -373,7 +373,7 @@ impl Game<'_> {
             true
         });
         for (id, e) in &store.errors {
-            log::warn!("Horizon: failed to load function {id}: {e}");
+            log::warn!("Rex: failed to load function {id}: {e}");
         }
         self.fns.store = store;
         self.sync_function_registries(stack);
@@ -593,7 +593,7 @@ impl Game<'_> {
             // instantiate or run; its lines' own failures stay silent.
             if let Err(e) = self.run_function(&f, args, source) {
                 log::warn!(
-                    "Horizon: failed to run function {id}: {}",
+                    "Rex: failed to run function {id}: {}",
                     e.message.plain()
                 );
             }
@@ -629,7 +629,7 @@ impl Game<'_> {
         self.fns.permission = permission;
         if let Err(error) = result {
             log::warn!(
-                "Horizon: failed to run advancement reward function {id}: {}",
+                "Rex: failed to run advancement reward function {id}: {}",
                 error.message.plain()
             );
         }
@@ -1405,7 +1405,7 @@ impl Game<'_> {
     }
 
     fn reload_failure(error: ReloadStageError) -> horizon_client::command::CommandError {
-        log::warn!("Horizon: {error}");
+        log::warn!("Rex: {error}");
         horizon_client::command::CommandError::new(
             Text::translate("commands.reload.failure", &[])
                 .append(Text::literal(format!("\n{error}"))),

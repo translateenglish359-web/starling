@@ -551,7 +551,7 @@ impl Game<'_> {
                 match ParticleAsyncCuller::new() {
                     Ok(culler) => state.culler = Some(culler),
                     Err(error) => {
-                        log::warn!("Horizon: cannot start particle-culling worker: {error}");
+                        log::warn!("Rex: cannot start particle-culling worker: {error}");
                         state.failed = true;
                     }
                 }

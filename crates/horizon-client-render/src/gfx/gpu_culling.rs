@@ -949,7 +949,7 @@ impl BoxTest {
         });
         let internal = pollster::block_on(internal.pop());
         if let Some(e) = internal.or(pollster::block_on(validation.pop())) {
-            log::warn!("Horizon renderer: GPU culling's occlusion test unavailable ({e})");
+            log::warn!("Rex renderer: GPU culling's occlusion test unavailable ({e})");
             return None;
         }
         Some(Self {
@@ -1088,7 +1088,7 @@ impl GpuCulling {
         });
         let internal = pollster::block_on(internal.pop());
         if let Some(e) = internal.or(pollster::block_on(validation.pop())) {
-            log::warn!("Horizon renderer: GPU culling unavailable ({e})");
+            log::warn!("Rex renderer: GPU culling unavailable ({e})");
             return None;
         }
         let test = test.and_then(|color| BoxTest::new(device, color, &layout));

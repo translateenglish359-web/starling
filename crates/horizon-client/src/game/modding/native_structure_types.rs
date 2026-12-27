@@ -211,12 +211,12 @@ impl PieceContext for Placing<'_> {
     }
     fn entity(&mut self, nbt: Compound) {
         if self.world.entity(nbt).is_err() {
-            log::error!("Horizon: a mod structure piece's entity was refused");
+            log::error!("Rex: a mod structure piece's entity was refused");
         }
     }
     fn block_entity(&mut self, pos: [i32; 3], nbt: Compound) {
         if self.world.block_entity(pos, nbt).is_err() {
-            log::error!("Horizon: a mod structure piece's block entity was refused");
+            log::error!("Rex: a mod structure piece's block entity was refused");
         }
     }
 }

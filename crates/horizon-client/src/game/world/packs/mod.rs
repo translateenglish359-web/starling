@@ -38,7 +38,7 @@ pub fn open_folder(dir: &Path) {
         return;
     }
     if let Err(e) = horizon_client::desktop::open_path(dir) {
-        log::warn!("Horizon: could not open {}: {e}", dir.display());
+        log::warn!("Rex: could not open {}: {e}", dir.display());
     }
 }
 /// `Blaze3D.openUri`: the system browser on the link.
@@ -48,7 +48,7 @@ pub fn open_uri(uri: &str) {
         return;
     }
     if let Err(error) = horizon_client::desktop::open_uri(uri) {
-        log::warn!("Horizon: could not open URI {uri}: {error}");
+        log::warn!("Rex: could not open URI {uri}: {error}");
     }
 }
 /// The resource root to load from: the selection and a server's packs, which go on top
@@ -181,10 +181,10 @@ pub(super) fn import_resource_packs(
     let mut failed = false;
     for path in paths {
         match packs::copy_pack(path, &dir) {
-            Ok(()) => log::info!("Horizon: added resource pack {}", path.display()),
+            Ok(()) => log::info!("Rex: added resource pack {}", path.display()),
             Err(error) => {
                 log::warn!(
-                    "Horizon: could not copy resource pack {}: {error}",
+                    "Rex: could not copy resource pack {}: {error}",
                     path.display()
                 );
                 failed = true;
@@ -301,7 +301,7 @@ impl Game<'_> {
             return;
         }
         if let pack_browser::Message::Downloaded(name) = message {
-            log::info!("Horizon: added the resource pack {name}");
+            log::info!("Rex: added the resource pack {name}");
             // Rebuilding the screen would shut the list; keep it and only
             // refresh what the lists read.
             let selection = self.settings.resource_packs.clone();
@@ -330,7 +330,7 @@ impl Game<'_> {
     /// again, with the load-failure toast; with none left to drop, the pack
     /// screen again, with the error.
     fn selection_reload_failed(&mut self, error: &str) {
-        log::warn!("Horizon: resource reload failed: {error}");
+        log::warn!("Rex: resource reload failed: {error}");
         let mut all = packs::discover(&self.vanilla_root(), &packs_dir());
         all.extend(self.discover_mod_packs(mod_api::PackType::ClientResources));
         if packs::able_to_clear_any_pack(&all, &self.settings.resource_packs) {
@@ -465,7 +465,7 @@ impl Game<'_> {
             }
             ReloadKind::Server => {
                 if let Err(e) = &result {
-                    log::warn!("Horizon: server resource pack reload failed: {e}");
+                    log::warn!("Rex: server resource pack reload failed: {e}");
                 }
                 self.finish_pack_reload(result.is_ok());
             }

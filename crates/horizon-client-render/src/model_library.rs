@@ -104,7 +104,7 @@ impl ParsedModels {
                     match read() {
                         Ok(model) => Arc::new(model),
                         Err(e) if or_missing => {
-                            log::warn!("Horizon: missing block model {name}: {e}");
+                            log::warn!("Rex: missing block model {name}: {e}");
                             skipped.insert(name);
                             continue;
                         }

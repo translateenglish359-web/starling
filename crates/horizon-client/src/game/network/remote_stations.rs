@@ -132,7 +132,7 @@ impl Game<'_> {
     /// signed level cost when that short cannot hold it.
     pub(super) fn remote_anvil_wide_cost(&mut self, data: &[u8]) {
         let Ok(cost) = horizon_protocol::anvil_cost::decode(data) else {
-            log::debug!("Horizon: a bad anvil cost payload");
+            log::debug!("Rex: a bad anvil cost payload");
             return;
         };
         if !self.remote_station_open(cost.window) {

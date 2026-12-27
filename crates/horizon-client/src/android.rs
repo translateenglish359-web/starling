@@ -238,12 +238,12 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
         return notes;
     };
     let Some(api) = device_api() else {
-        warn("Horizon: cannot ask Android's API level; the system GPU driver plays".into());
+        warn("Rex: cannot ask Android's API level; the system GPU driver plays".into());
         return notes;
     };
     if !crate::gpu_drivers::compatible(&driver.meta, api) {
         warn(format!(
-            "Horizon: the {} driver needs Android {} (this phone: {api}); the system GPU driver plays",
+            "Rex: the {} driver needs Android {} (this phone: {api}); the system GPU driver plays",
             driver.label(),
             driver.meta.min_api,
         ));
@@ -251,14 +251,14 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
     }
     if !crate::gpu_drivers::note_start() {
         if let Some(notice) = crate::gpu_drivers::take_notice() {
-            warn(format!("Horizon: {notice}"));
+            warn(format!("Rex: {notice}"));
         }
         return notes;
     }
     // SAFETY: NUL-terminated names; RTLD_NOW (2), RTLD_LOCAL (0).
     let adrenotools = unsafe { dlopen(c"libadrenotools.so".as_ptr(), 2) };
     if adrenotools.is_null() {
-        warn("Horizon: libadrenotools is missing; the system GPU driver plays".into());
+        warn("Rex: libadrenotools is missing; the system GPU driver plays".into());
         return notes;
     }
     type OpenLibVulkan = unsafe extern "C" fn(
@@ -275,7 +275,7 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
     let open = unsafe {
         let open = dlsym(adrenotools, c"adrenotools_open_libvulkan".as_ptr());
         if open.is_null() {
-            warn("Horizon: libadrenotools has no driver hook; the system GPU driver plays".into());
+            warn("Rex: libadrenotools has no driver hook; the system GPU driver plays".into());
             return notes;
         }
         std::mem::transmute::<*mut std::ffi::c_void, OpenLibVulkan>(open)
@@ -285,7 +285,7 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
         cstring_dir(&driver.dir()),
         std::ffi::CString::new(driver.meta.library_name.as_str()).ok(),
     ) else {
-        warn("Horizon: the GPU driver's folders are unusable; the system GPU driver plays".into());
+        warn("Rex: the GPU driver's folders are unusable; the system GPU driver plays".into());
         return notes;
     };
     let redirect_dir = driver.dir().join(crate::gpu_drivers::REDIRECT);
@@ -293,7 +293,7 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
         .ok()
         .and(cstring_dir(&redirect_dir))
     else {
-        warn("Horizon: the GPU driver's folders are unusable; the system GPU driver plays".into());
+        warn("Rex: the GPU driver's folders are unusable; the system GPU driver plays".into());
         return notes;
     };
     // SAFETY: NUL-terminated directories (each ends in `/`, as adrenotools requires) and
@@ -313,7 +313,7 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
     };
     if handle.is_null() {
         warn(format!(
-            "Horizon: the {} driver did not load; the system GPU driver plays",
+            "Rex: the {} driver did not load; the system GPU driver plays",
             driver.label(),
         ));
         return notes;
@@ -322,7 +322,7 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
     let get = unsafe { dlsym(handle, c"vkGetInstanceProcAddr".as_ptr()) };
     if get.is_null() {
         warn(format!(
-            "Horizon: the {} driver gave no Vulkan; the system GPU driver plays",
+            "Rex: the {} driver gave no Vulkan; the system GPU driver plays",
             driver.label(),
         ));
         return notes;
@@ -333,7 +333,7 @@ fn load_custom_driver() -> Vec<(log::Level, String)> {
     notes.push((
         log::Level::Info,
         format!(
-            "Horizon: custom GPU driver {} from {}",
+            "Rex: custom GPU driver {} from {}",
             driver.label(),
             driver.dir().display()
         ),
@@ -575,7 +575,7 @@ fn keep_restart_look() {
     .map(|c| format!("{:08x}", argb(c)))
     .join(" ");
     if let Err(e) = std::fs::write(logging::private_home().join("restart-look"), look) {
-        log::warn!("Starling: the restart screen's colours were not kept: {e}");
+        log::warn!("Rex: the restart screen's colours were not kept: {e}");
     }
 }
 
@@ -695,12 +695,12 @@ fn game_folder(private: &Path, notes: &mut Vec<String>) -> PathBuf {
     if !shared.exists() && earlier.join("options.txt").exists() {
         match std::fs::rename(&earlier, shared) {
             Ok(()) => notes.push(format!(
-                "Horizon: renamed {} to {}",
+                "Rex: renamed {} to {}",
                 earlier.display(),
                 shared.display()
             )),
             Err(e) => notes.push(format!(
-                "Horizon: could not rename {} to {}: {e}",
+                "Rex: could not rename {} to {}: {e}",
                 earlier.display(),
                 shared.display()
             )),
@@ -708,20 +708,20 @@ fn game_folder(private: &Path, notes: &mut Vec<String>) -> PathBuf {
     }
     let probe = shared.join(".horizon-probe");
     if let Err(e) = std::fs::create_dir_all(shared).and_then(|()| std::fs::write(&probe, b"")) {
-        notes.push(format!("Horizon: cannot use {}: {e}", shared.display()));
+        notes.push(format!("Rex: cannot use {}: {e}", shared.display()));
         return private.to_path_buf();
     }
     let _ = std::fs::remove_file(&probe);
     if !shared.join("options.txt").exists() && private.join("options.txt").exists() {
         match move_player_files(private, shared) {
             Ok(n) => notes.push(format!(
-                "Horizon: moved {n} files and folders to {} (the old copies are in {})",
+                "Rex: moved {n} files and folders to {} (the old copies are in {})",
                 shared.display(),
                 private.join("moved-to-shared").display()
             )),
             Err(e) => {
                 notes.push(format!(
-                    "Horizon: could not move the game folder to {}: {e}; staying in {}",
+                    "Rex: could not move the game folder to {}: {e}; staying in {}",
                     shared.display(),
                     private.display()
                 ));
@@ -1589,7 +1589,7 @@ pub fn main(
     if let Err(e) = std::env::set_current_dir(&home) {
         logcat(
             log::Level::Error,
-            &format!("Horizon: cannot enter {}: {e}", home.display()),
+            &format!("Rex: cannot enter {}: {e}", home.display()),
         );
     }
     logging::set_console(logcat);
@@ -1617,7 +1617,7 @@ pub fn main(
         // The launcher's log is its own, so the game's last one stays for the diagnostics.
         logging::init(&private.join("launcher"), "Launcher");
         log::info!(
-            "Starling's launcher: game folder {}, private files {}",
+            "Rex's launcher: game folder {}, private files {}",
             folder.display(),
             private.display()
         );
@@ -1645,7 +1645,7 @@ pub fn main(
             }
         }
         log::info!(
-            "Horizon: Android, game folder {}, private files {}, arguments {args:?}, environment {env:?}",
+            "Rex: Android, game folder {}, private files {}, arguments {args:?}, environment {env:?}",
             home.display(),
             private.display()
         );
@@ -1660,7 +1660,7 @@ pub fn main(
     });
     // The engine's seal, the mods' instrumentation and platform socket, before anything registers.
     if let Err(error) = platform() {
-        panic!("Horizon: {error}");
+        panic!("Rex: {error}");
     }
     crate::preparer::remove_wasm_std();
     start(crate::entry::prepare());

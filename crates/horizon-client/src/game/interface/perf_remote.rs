@@ -77,7 +77,7 @@ impl Game<'_> {
         };
         let name = guest.name.clone();
         let Ok(request) = Request::decode(data) else {
-            log::debug!("Horizon: a bad server profile request from {name}");
+            log::debug!("Rex: a bad server profile request from {name}");
             return;
         };
         let served = &mut self.profile.served;
@@ -98,7 +98,7 @@ impl Game<'_> {
             Verdict::Refuse(why) => {
                 if why == Refusal::Denied {
                     log::warn!(
-                        "Horizon: {name} asked for a server profile and was refused: operator level {OPERATOR_LEVEL} is required"
+                        "Rex: {name} asked for a server profile and was refused: operator level {OPERATOR_LEVEL} is required"
                     );
                 }
                 guest.send(&payload(&Reply::Refused(why)));
@@ -129,7 +129,7 @@ impl Game<'_> {
                 .is_some_and(|h| h.hub.guest(r.conn).is_none())
         {
             r.left = true;
-            log::info!("Horizon: {} left; their server profile stops", r.name);
+            log::info!("Rex: {} left; their server profile stops", r.name);
             asked.push(Asked::Stop(StopReason::Disconnected));
         }
         asked
@@ -144,7 +144,7 @@ impl Game<'_> {
         path: &str,
     ) {
         log::info!(
-            "Horizon: {name} started a server profile ({}, samples {})",
+            "Rex: {name} started a server profile ({}, samples {})",
             window(wanted),
             if wanted.samples { "on" } else { "off" }
         );
@@ -176,7 +176,7 @@ impl Game<'_> {
             };
             if left {
                 if let Done::Saved { path, .. } = &done {
-                    log::info!("Horizon: {name}'s server profile saved to {path}");
+                    log::info!("Rex: {name}'s server profile saved to {path}");
                 }
                 continue;
             }
@@ -186,7 +186,7 @@ impl Game<'_> {
                     file,
                     removed,
                 } => {
-                    log::info!("Horizon: {name}'s server profile saved to {path}");
+                    log::info!("Rex: {name}'s server profile saved to {path}");
                     let (bytes, sending) = match File::open(&file).and_then(|f| {
                         let len = f.metadata()?.len();
                         Ok((f, len))
@@ -200,7 +200,7 @@ impl Game<'_> {
                             }),
                         ),
                         Err(e) => {
-                            log::warn!("Horizon: {name}'s server profile cannot be sent: {e}");
+                            log::warn!("Rex: {name}'s server profile cannot be sent: {e}");
                             (0, None)
                         }
                     };
@@ -215,7 +215,7 @@ impl Game<'_> {
                     self.profile.served.sending.extend(sending);
                 }
                 Done::Failed => {
-                    log::error!("Horizon: {name}'s server profile could not be written");
+                    log::error!("Rex: {name}'s server profile could not be written");
                     self.perf_refused(conn, Refusal::Failed);
                 }
             }
@@ -238,7 +238,7 @@ impl Game<'_> {
             match s.file.read_exact(&mut chunk) {
                 Ok(()) => guest.send(&payload(&Reply::Chunk(chunk))),
                 Err(e) => {
-                    log::warn!("Horizon: a server profile could not be read for sending: {e}");
+                    log::warn!("Rex: a server profile could not be read for sending: {e}");
                     guest.send(&payload(&Reply::Refused(Refusal::Failed)));
                     return false;
                 }
@@ -267,7 +267,7 @@ impl Game<'_> {
                     match self.start_server_capture(target, Live::new()) {
                         Ok(path) => self.perf_started(conn, name, &wanted, &shown(&path)),
                         Err(e) => {
-                            log::error!("Horizon: {name}'s server profile did not start: {e}");
+                            log::error!("Rex: {name}'s server profile did not start: {e}");
                             self.perf_refused(conn, Refusal::Failed);
                         }
                     }

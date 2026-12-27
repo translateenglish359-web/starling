@@ -73,14 +73,14 @@ impl RecipeFilters {
             let v: Value = match serde_json::from_slice(&bytes) {
                 Ok(v) => v,
                 Err(e) => {
-                    log::warn!("Horizon: recipe filter {file} not loaded: {e}");
+                    log::warn!("Rex: recipe filter {file} not loaded: {e}");
                     continue;
                 }
             };
             for (i, f) in v["filters"].as_array().into_iter().flatten().enumerate() {
                 match Filter::parse(f) {
                     Ok(f) => filters.push(f),
-                    Err(e) => log::warn!("Horizon: recipe filter {file} #{i} skipped: {e}"),
+                    Err(e) => log::warn!("Rex: recipe filter {file} #{i} skipped: {e}"),
                 }
             }
         }

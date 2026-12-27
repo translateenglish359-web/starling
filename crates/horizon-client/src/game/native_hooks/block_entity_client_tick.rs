@@ -89,7 +89,7 @@ impl Game<'_> {
                     .try_into_api()
                     .map_err(|error| {
                         log::warn!(
-                            "Horizon: the client copy of {} at {x} {y} {z} has no snapshot for its client tick: {error:?}",
+                            "Rex: the client copy of {} at {x} {y} {z} has no snapshot for its client tick: {error:?}",
                             entity.id()
                         );
                     })

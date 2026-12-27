@@ -230,7 +230,7 @@ pub(super) fn locate_player_json(world: &Path, dir: &str, uuid: [i32; 4], name: 
         Ok(()) => uuid_file,
         Err(e) => {
             log::warn!(
-                "Horizon: failed to move the {} file {} to {}: {e}",
+                "Rex: failed to move the {} file {} to {}: {e}",
                 dir,
                 named.display(),
                 uuid_file.display()

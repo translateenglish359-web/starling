@@ -367,16 +367,16 @@ impl VanillaTerrain {
         let unsupported = generator.unsupported_features();
         if !unsupported.is_empty() {
             log::warn!(
-                "Horizon: {} placed features cannot run and will be skipped",
+                "Rex: {} placed features cannot run and will be skipped",
                 unsupported.len()
             );
             // Name them, so a pack's author can find what to fix; capped, so a broken pack can't flood the log.
             const NAMED: usize = 20;
             for (name, reason) in unsupported.iter().take(NAMED) {
-                log::warn!("Horizon:   {name}: {reason}");
+                log::warn!("Rex:   {name}: {reason}");
             }
             if unsupported.len() > NAMED {
-                log::warn!("Horizon:   and {} more", unsupported.len() - NAMED);
+                log::warn!("Rex:   and {} more", unsupported.len() - NAMED);
             }
             if !dir.join("blocks/block-properties.nbt").exists() {
                 log::warn!(
@@ -743,7 +743,7 @@ impl VanillaTerrain {
             .and_then(|b| std::fs::write(&tmp, b))
             .and_then(|()| std::fs::rename(&tmp, path));
         if let Err(e) = saved {
-            log::warn!("Horizon: could not save {}: {e}", path.display());
+            log::warn!("Rex: could not save {}: {e}", path.display());
         }
     }
     /// `/locate biome`: `BiomeSource.findClosestBiome3d`.
@@ -842,7 +842,7 @@ pub fn biome_modifiers_over_packs(
         })
         .collect();
     crate::mod_content::biome_modifiers_over_packs(root, overrides, &declared).unwrap_or_else(|e| {
-        log::warn!("Horizon: biome modifiers over data packs: {e}");
+        log::warn!("Rex: biome modifiers over data packs: {e}");
         None
     })
 }
@@ -921,9 +921,9 @@ pub fn shared_data_with(
     let started = std::time::Instant::now();
     let modified = biome_modifiers_over_packs(dir, overrides);
     let data = GeneratorData::load_with(dir, registry, modified.as_ref().unwrap_or(overrides))?;
-    log::info!("Horizon: worldgen data loaded in {:?}", started.elapsed());
+    log::info!("Rex: worldgen data loaded in {:?}", started.elapsed());
     for warning in data.warnings() {
-        log::warn!("Horizon: data pack worldgen: {warning}");
+        log::warn!("Rex: data pack worldgen: {warning}");
     }
     if !overrides.is_empty()
         && cache.iter().filter(|e| !e.1.is_empty()).count() >= SHARED_WITH_PACKS
@@ -995,7 +995,7 @@ impl ChunkGenerator for VanillaTerrain {
                 saved_biomes: None,
             }))),
             Err(e) => {
-                log::warn!("Horizon: generating chunk {x} {z} failed: {e}");
+                log::warn!("Rex: generating chunk {x} {z} failed: {e}");
                 Box::new(VanillaProto::Failed(x, z))
             }
         }
@@ -1094,7 +1094,7 @@ impl ChunkGenerator for VanillaTerrain {
                 Err(_) => unreachable!(),
             };
             if let Err(e) = worker.decorate(&mut array) {
-                log::warn!("Horizon: decorating chunk failed: {e}");
+                log::warn!("Rex: decorating chunk failed: {e}");
             }
             for ((slot, chunk), saved_biomes) in region.iter_mut().zip(array).zip(saved_biomes) {
                 *slot = Box::new(VanillaProto::Ready(Box::new(ResidentProto {

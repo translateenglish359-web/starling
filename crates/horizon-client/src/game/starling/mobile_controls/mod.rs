@@ -340,7 +340,7 @@ impl Game<'_> {
                     .pad_action(action, true)
                     .and_then(|()| self.pad_action(action, false))
             {
-                log::warn!("Starling: touch {action}: {e:#}");
+                log::warn!("Rex: touch {action}: {e:#}");
             }
         }
         if debug {
@@ -1440,7 +1440,7 @@ impl Game<'_> {
                         cur_style,
                         &preset_id,
                     ) {
-                        log::warn!("Horizon: control preset {preset_id} was not deleted: {e}");
+                        log::warn!("Rex: control preset {preset_id} was not deleted: {e}");
                     }
                     self.mobile.ui.refresh_presets_cache(cur_style);
                 }
@@ -2320,7 +2320,7 @@ fn note_hub_layout(side: &'static str, scale: f32, insets: [f32; 4], width: f32,
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if last[slot].as_deref() != Some(line.as_str()) {
-        log::info!("Horizon: touch hub {side}: {line}");
+        log::info!("Rex: touch hub {side}: {line}");
         last[slot] = Some(line);
     }
 }

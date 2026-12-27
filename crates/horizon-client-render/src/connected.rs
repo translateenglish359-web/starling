@@ -195,7 +195,7 @@ impl ConnectedTextures {
                         overlay: OverlayJoin::default(),
                     }),
                     Err(e) => {
-                        log::warn!("Horizon: connected textures {}: a tile: {e}", rule.path);
+                        log::warn!("Rex: connected textures {}: a tile: {e}", rule.path);
                         None
                     }
                 }

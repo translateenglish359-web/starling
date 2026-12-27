@@ -39,7 +39,7 @@ pub fn native_build_current(
 pub const NOT_BUILT: &str = "Installed, not built into this game: build the game with it in the launcher (Settings > Native mods), then play the instance that build is in.";
 #[cfg(target_os = "android")]
 pub const NOT_BUILT: &str =
-    "Installed, not in this game yet: Compile builds the game with it on Starling's build server.";
+    "Installed, not in this game yet: Compile builds the game with it on Rex's build server.";
 /// [`NOT_BUILT`] in the player's language, as the Mods page's tooltip says it.
 #[cfg(not(target_os = "android"))]
 pub const NOT_BUILT_TIP: &str = "horizon.mods.not_built_tip";

@@ -208,7 +208,7 @@ impl Game<'_> {
         self.end_screenshot_sequence(Err("cancelled: the game is closing".into()));
         self.pad_close_output();
         if let Err(e) = self.save_for_exit() {
-            log::warn!("Horizon: failed to save the world on exit: {e}");
+            log::warn!("Rex: failed to save the world on exit: {e}");
         }
         self.finish_profile();
         // The client's last moment: its world is left and saved, its options and
@@ -357,7 +357,7 @@ impl ApplicationHandler for Game<'_> {
             if let Some(r) = &mut self.renderer
                 && let Err(e) = r.resume(size.width, size.height)
             {
-                log::warn!("Horizon: the window's surface did not come back: {e}");
+                log::warn!("Rex: the window's surface did not come back: {e}");
             }
             self.audio.resume_output();
             window.request_redraw();

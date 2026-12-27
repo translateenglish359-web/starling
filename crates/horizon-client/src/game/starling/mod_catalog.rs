@@ -303,19 +303,19 @@ fn draw_confirm(ui: &mut Ui<'_>, title: &str, drawn: &mut Vec<([f32; 4], Act)>) 
 
 /// A search that failed: the log has what it said, the screen one plain sentence.
 fn search_failed(raw: &str) -> String {
-    log::warn!("Horizon: the catalog's search failed: {raw}");
+    log::warn!("Rex: the catalog's search failed: {raw}");
     list::friendly(raw, "The list didn't load. Try again.")
 }
 
 /// An install that failed, the same way.
 fn install_failed(title: &str, raw: &str) -> String {
-    log::warn!("Horizon: the catalog could not install {title}: {raw}");
+    log::warn!("Rex: the catalog could not install {title}: {raw}");
     list::friendly(raw, &format!("Couldn't install {title}. Try again."))
 }
 
 /// A removal that failed, the same way.
 fn remove_failed(title: &str, raw: &str) -> String {
-    log::warn!("Horizon: the catalog could not remove {title}: {raw}");
+    log::warn!("Rex: the catalog could not remove {title}: {raw}");
     list::friendly(raw, &format!("Couldn't remove {title}. Try again."))
 }
 

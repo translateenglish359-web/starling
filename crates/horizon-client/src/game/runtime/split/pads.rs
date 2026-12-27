@@ -406,7 +406,7 @@ impl Split<'_> {
                 if let Some(g) = self.guests.iter_mut().find(|g| g.seat == seat) {
                     g.game.split_hud.prompt = None;
                     if let Err(e) = g.game.leave_server(None) {
-                        log::warn!("Horizon: splitscreen: {e}");
+                        log::warn!("Rex: splitscreen: {e}");
                     }
                 }
             }

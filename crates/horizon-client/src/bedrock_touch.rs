@@ -298,8 +298,8 @@ pub fn fetch(resources: &Path) -> Result<usize, String> {
 pub fn fetch_logged(resources: &Path) {
     match fetch(resources) {
         Ok(0) => {}
-        Ok(n) => log::info!("Horizon: Bedrock's touch buttons fetched from Mojang ({n} sprites)"),
-        Err(e) => log::info!("Horizon: Bedrock's touch buttons not fetched: {e}"),
+        Ok(n) => log::info!("Rex: Bedrock's touch buttons fetched from Mojang ({n} sprites)"),
+        Err(e) => log::info!("Rex: Bedrock's touch buttons not fetched: {e}"),
     }
 }
 

@@ -276,7 +276,7 @@ impl Game<'_> {
         let message = match horizon_protocol::passage_sync::decode(data) {
             Ok(message) => message,
             Err(e) => {
-                log::debug!("Horizon: a bad passage sync: {e}");
+                log::debug!("Rex: a bad passage sync: {e}");
                 return Vec::new();
             }
         };
@@ -285,7 +285,7 @@ impl Game<'_> {
             Message::Add(forms) => {
                 for f in forms {
                     if let Err(why) = self.hold_passage(&f) {
-                        log::debug!("Horizon: passage {} not kept: {why:?}", f.id);
+                        log::debug!("Rex: passage {} not kept: {why:?}", f.id);
                         refused.push((f.id, why));
                     }
                 }

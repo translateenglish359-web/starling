@@ -155,7 +155,7 @@ impl Pipelines {
                             pipeline.owner()
                         );
                         if pipeline.optional {
-                            log::warn!("Horizon: {refusal}");
+                            log::warn!("Rex: {refusal}");
                         } else {
                             required.push(format!("required {refusal}"));
                         }

@@ -227,7 +227,7 @@ pub fn horizon_records(root: &Tag) -> HorizonRecords {
         Some(tag) => match text(Some(tag)) {
             Some(commit) if !commit.is_empty() => Some(commit),
             _ => {
-                log::warn!("Horizon: level.dat's {COMPOUND}.{BUILD_COMMIT} is malformed; ignored");
+                log::warn!("Rex: level.dat's {COMPOUND}.{BUILD_COMMIT} is malformed; ignored");
                 None
             }
         },

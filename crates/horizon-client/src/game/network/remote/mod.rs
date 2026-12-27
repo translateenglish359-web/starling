@@ -855,12 +855,12 @@ fn log_movement_gap(moved_at: &mut Option<Instant>, play_began: Option<Instant>)
     let now = Instant::now();
     match moved_at.replace(now).map(|at| now - at) {
         Some(gap) if gap >= GAP_LOGGED => log::info!(
-            "Horizon: {} ms between two movement packets",
+            "Rex: {} ms between two movement packets",
             gap.as_millis()
         ),
         Some(_) => {}
         None => log::info!(
-            "Horizon: the first movement packet {} ms after the play phase began",
+            "Rex: the first movement packet {} ms after the play phase began",
             play_began.map_or(0, |at| (now - at).as_millis())
         ),
     }
@@ -885,7 +885,7 @@ impl Remote {
         if now - start >= Duration::from_secs(1) {
             if *m > 21 || *t > 21 {
                 log::info!(
-                    "Horizon: {m} movement packets and {t} ticks ended in {} ms",
+                    "Rex: {m} movement packets and {t} ticks ended in {} ms",
                     (now - start).as_millis()
                 );
             }
@@ -1082,7 +1082,7 @@ impl Game<'_> {
         self.join_world_rest()?;
         self.client_logging_out();
         if let Err(error) = self.join_server(address, name, None, cookies, lan, realm) {
-            log::warn!("Horizon: could not join server: {error}");
+            log::warn!("Rex: could not join server: {error}");
             let skip = self.settings.file.bool("skipMultiplayerWarning");
             match &mut self.title {
                 Some(title) => {
@@ -1271,7 +1271,7 @@ impl Game<'_> {
                     Ok(keys) if !keys.is_empty() => ServicesKeys::Ready(keys),
                     Ok(_) => ServicesKeys::Missing,
                     Err(why) => {
-                        log::error!("Horizon: {why}");
+                        log::error!("Rex: {why}");
                         ServicesKeys::Missing
                     }
                 };
@@ -1950,7 +1950,7 @@ impl Game<'_> {
                 r.stick_remembered = Some(remembered);
             }
             log::info!(
-                "Horizon: the stick moves as {} on this server, from the setting",
+                "Rex: the stick moves as {} on this server, from the setting",
                 setting.name()
             );
         }
@@ -1989,7 +1989,7 @@ impl Game<'_> {
             return;
         }
         r.stick_asked = true;
-        log::info!("Horizon: the server keeps pulling the stick's moves back; asking the player");
+        log::info!("Rex: the server keeps pulling the stick's moves back; asking the player");
         self.ask_stick_mode();
     }
     /// The question: which mode, remembered for this server or not, asked again or not.
@@ -2061,7 +2061,7 @@ impl Game<'_> {
             return;
         }
         if id != "starling:server_stick" {
-            log::warn!("Horizon: no such dialog action {id}");
+            log::warn!("Rex: no such dialog action {id}");
             return;
         }
         let field = |key: &str| payload.and_then(|p| p.get(key));
@@ -2087,7 +2087,7 @@ impl Game<'_> {
             self.settings.save(&path);
         }
         log::info!(
-            "Horizon: the stick moves as {} on this server{}",
+            "Rex: the stick moves as {} on this server{}",
             mode.name(),
             if on("remember") { ", remembered" } else { "" }
         );
@@ -2655,7 +2655,7 @@ impl Game<'_> {
                             break;
                         }
                         Next::Lost => {
-                            log::warn!("Horizon: the chunk decoder stopped; a column is missing");
+                            log::warn!("Rex: the chunk decoder stopped; a column is missing");
                             continue;
                         }
                     };
@@ -2727,7 +2727,7 @@ impl Game<'_> {
                     }
                 }
                 Event::Reconfiguring => {
-                    log::info!("Horizon: the server is reconfiguring the connection");
+                    log::info!("Rex: the server is reconfiguring the connection");
                     self.reset_book_view();
                     // handleConfigurationStart: the held-back chat shows, then
                     // clearClientLevel opens ServerReconfigScreen over no level.
@@ -2821,7 +2821,7 @@ impl Game<'_> {
                     if let Some(r) = self.remote.as_mut() {
                         r.decode_errors += 1;
                         if r.decode_errors <= 20 {
-                            log::warn!("Horizon: skipped undecodable packet {e}");
+                            log::warn!("Rex: skipped undecodable packet {e}");
                         }
                     }
                 }
@@ -2831,7 +2831,7 @@ impl Game<'_> {
                     from_server,
                 } => {
                     self.reset_book_view();
-                    log::info!("Horizon: disconnected: {reason}");
+                    log::info!("Rex: disconnected: {reason}");
                     // ClientboundTransferPacket left a target: connect there
                     // instead of showing the disconnect, the stored cookies
                     // carried over (ClientCommonPacketListenerImpl.
@@ -2971,7 +2971,7 @@ impl Game<'_> {
         {
             Ok(table) => table.map(Arc::new),
             Err(error) => {
-                log::warn!("Horizon: refused enchantment registry: {error}");
+                log::warn!("Rex: refused enchantment registry: {error}");
                 return;
             }
         };
@@ -4030,7 +4030,7 @@ impl Game<'_> {
             C::Login(p) => {
                 // A client's parts, from the tags it plays with.
                 if let Err(e) = self.resolve_parts() {
-                    log::warn!("Horizon: {e}");
+                    log::warn!("Rex: {e}");
                 }
                 // Configuration's tags, over the block ids the parts just bound.
                 self.install_remote_tags();
@@ -4039,7 +4039,7 @@ impl Game<'_> {
                 self.forget_synced_recipes();
                 self.level.hardcore = p.hardcore;
                 log::info!(
-                    "Horizon: joined as entity {}, game mode {}",
+                    "Rex: joined as entity {}, game mode {}",
                     p.player_id,
                     p.spawn.game_type
                 );
@@ -7020,7 +7020,7 @@ impl Game<'_> {
         if !r.loaded_sent {
             r.loaded_sent = true;
             log::info!(
-                "Horizon: the level around the player was ready {} ms after the play phase began",
+                "Rex: the level around the player was ready {} ms after the play phase began",
                 r.play_began.map_or(0, |at| at.elapsed().as_millis())
             );
             self.send(S::PlayerLoaded(Empty));
@@ -7060,7 +7060,7 @@ impl Game<'_> {
                     && gap >= GAP_LOGGED
                 {
                     log::info!(
-                        "Horizon: {} ms between two ticks ended to the server",
+                        "Rex: {} ms between two ticks ended to the server",
                         gap.as_millis()
                     );
                 }
@@ -7150,7 +7150,7 @@ impl Game<'_> {
             if lit {
                 if r.waiting_ticks >= 100 {
                     log::info!(
-                        "Horizon: the chunk under the player came after {} s",
+                        "Rex: the chunk under the player came after {} s",
                         r.waiting_ticks / 20
                     );
                 }

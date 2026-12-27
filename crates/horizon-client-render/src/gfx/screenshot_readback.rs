@@ -67,7 +67,7 @@ impl Reader {
                 pixels: hdr10_to_rgb16(&pixels),
             }),
             Err(e) => {
-                log::warn!("Horizon renderer: HDR screenshot readback: {e}");
+                log::warn!("Rex renderer: HDR screenshot readback: {e}");
                 None
             }
         });

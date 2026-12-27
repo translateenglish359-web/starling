@@ -131,7 +131,7 @@ pub(super) fn save_custom_buttons(buttons: Vec<horizon_client::settings::CustomB
     let mut layout = saved_layout();
     layout.set_custom(buttons);
     if let Err(e) = std::fs::write(LAYOUT_FILE, layout.to_json()) {
-        log::warn!("Horizon: the touch layout was not saved: {e}");
+        log::warn!("Rex: the touch layout was not saved: {e}");
     }
 }
 
@@ -734,7 +734,7 @@ impl Game<'_> {
                 let started = crate::android::gyroscope(wanted);
                 self.touch.gyro_on = wanted;
                 if wanted && !started {
-                    log::info!("Horizon: no gyroscope to aim with");
+                    log::info!("Rex: no gyroscope to aim with");
                 }
             }
             if !wanted {
@@ -775,7 +775,7 @@ impl Game<'_> {
         let saved =
             Self::touch_layout_path().and_then(|path| Ok(std::fs::write(path, config.to_json())?));
         if let Err(e) = saved {
-            log::warn!("Horizon: the touch layout was not saved: {e}");
+            log::warn!("Rex: the touch layout was not saved: {e}");
         }
     }
 

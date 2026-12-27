@@ -40,7 +40,7 @@ pub fn set(dir: &Path, address: &str, mode: ServerStick) {
         .map(|(a, m)| format!("{a}={}\n", m.name()))
         .collect();
     if let Err(e) = std::fs::write(dir.join(FILE), text) {
-        log::warn!("Horizon: {FILE} not written: {e}");
+        log::warn!("Rex: {FILE} not written: {e}");
     }
 }
 

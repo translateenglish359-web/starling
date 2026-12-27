@@ -16,7 +16,7 @@ pub fn main_with(
         .expect("engine seal provider must be installed once before startup");
     // Platform instrumentation must precede registration and the first mod guard.
     if let Err(error) = mod_api::__private::initialize() {
-        eprintln!("Horizon: refusing startup because mod instrumentation is unavailable: {error}");
+        eprintln!("Rex: refusing startup because mod instrumentation is unavailable: {error}");
         std::process::exit(1);
     }
     if let Err(error) = horizon_engine_slots::install_platform(horizon_engine_slots::Platform {
@@ -29,7 +29,7 @@ pub fn main_with(
         profiler_summary: mod_api::__private::profiler::summary,
         profiler_firefox_profile: mod_api::__private::profiler::firefox_profile,
     }) {
-        eprintln!("Horizon: {error}");
+        eprintln!("Rex: {error}");
         std::process::exit(1);
     }
     let exe = std::env::current_exe();
@@ -42,7 +42,7 @@ pub fn main_with(
     let native = match native {
         Ok(native) => native,
         Err(error) => {
-            eprintln!("Horizon: {error}");
+            eprintln!("Rex: {error}");
             std::process::exit(1);
         }
     };
@@ -110,7 +110,7 @@ pub fn load_code(
         .map(|manifest| manifest.id.clone())
         .collect();
     for id in &wasm {
-        log::warn!("Horizon: {id} is a WebAssembly mod, which Starling no longer runs; left out");
+        log::warn!("Rex: {id} is a WebAssembly mod, which Rex no longer runs; left out");
     }
     let _ = WASM_REFUSED.set(wasm);
     let manifests: Vec<_> = code_manifests
@@ -143,12 +143,12 @@ pub fn load_code(
         Ok(resolution)
     })
     .unwrap_or_else(|error| {
-        eprintln!("Horizon: mod load refused: {error}");
+        eprintln!("Rex: mod load refused: {error}");
         horizon_client::logging::flush();
         std::process::exit(1);
     });
     for warning in &order.warnings {
-        log::warn!("Horizon: {warning}");
+        log::warn!("Rex: {warning}");
     }
     // What every level.dat this game saves records (`fml.LoadingModList`).
     horizon_client::save::level_mods::set_loaded(Some(
@@ -177,7 +177,7 @@ pub fn load_code(
     for &id in &ids {
         for slot in slots.iter().filter(|slot| slot.id() == id) {
             if let Err(error) = mod_points::register(slot) {
-                log::error!("Horizon: {id}: {error}");
+                log::error!("Rex: {id}: {error}");
                 horizon_client::logging::flush();
                 std::process::exit(1);
             }
@@ -195,7 +195,7 @@ pub fn code_runtime() -> horizon_client::entry::CodeRuntime {
             wasm_refused(id).then(|| {
                 horizon_client::text::Text::translate_with_fallback(
                     "starling.mods.wasm_removed",
-                    "WebAssembly mods no longer run in Starling: this one needs a native or content-only version.",
+                    "WebAssembly mods no longer run in Rex: this one needs a native or content-only version.",
                     &[],
                 )
                 .plain()

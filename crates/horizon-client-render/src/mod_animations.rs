@@ -110,7 +110,7 @@ impl Animations {
                 continue;
             };
             let Ok(id) = Identifier::from_parts(namespace, path) else {
-                log::warn!("Horizon: animation {file}: not a valid id; skipped");
+                log::warn!("Rex: animation {file}: not a valid id; skipped");
                 continue;
             };
             match source
@@ -121,7 +121,7 @@ impl Animations {
                 Ok(holder) => {
                     out.insert(id, Arc::new(holder));
                 }
-                Err(error) => log::warn!("Horizon: animation {id} not loaded: {error}"),
+                Err(error) => log::warn!("Rex: animation {id} not loaded: {error}"),
             }
         }
         Self(out)

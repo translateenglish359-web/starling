@@ -25,7 +25,7 @@ impl Game<'_> {
         let ms = started.elapsed().as_secs_f32() * 1000.0;
         if self.options.spikes.is_some_and(|threshold| ms > threshold) {
             log::info!(
-                "Horizon: slow mod block edit {ms:.1} ms ({} runs, {changed} blocks)",
+                "Rex: slow mod block edit {ms:.1} ms ({} runs, {changed} blocks)",
                 edit.runs.len()
             );
         }

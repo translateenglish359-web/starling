@@ -65,7 +65,7 @@ fn commit(
         return candidate;
     };
     log::warn!(
-        "Horizon renderer: {} could not be presented ({e}); keeping {}",
+        "Rex renderer: {} could not be presented ({e}); keeping {}",
         name(candidate.encoding),
         name(applied.encoding)
     );
@@ -74,7 +74,7 @@ fn commit(
         return kept;
     }
     log::warn!(
-        "Horizon renderer: {} no longer presents; SDR",
+        "Rex renderer: {} no longer presents; SDR",
         name(kept.encoding)
     );
     target.present_sdr();
@@ -128,11 +128,11 @@ fn auto_grace(
         && raw.hdr != Some(true);
     if !lost {
         if since.take().is_some() && raw.hdr == Some(true) {
-            log::info!("Horizon renderer: the display reports HDR again; HDR stays on");
+            log::info!("Rex renderer: the display reports HDR again; HDR stays on");
         }
     } else if since.is_none() {
         log::info!(
-            "Horizon renderer: the display stopped reporting HDR; Auto keeps it on for {} ms",
+            "Rex renderer: the display stopped reporting HDR; Auto keeps it on for {} ms",
             AUTO_OFF_DELAY.as_millis()
         );
         *since = Some(now);
@@ -349,11 +349,11 @@ impl Renderer {
         if next.encoding != applied.encoding {
             match next.encoding {
                 Some(output) => log::info!(
-                    "Horizon renderer: HDR on: {} ({:?}), {paper_white}/{peak} nits",
+                    "Rex renderer: HDR on: {} ({:?}), {paper_white}/{peak} nits",
                     output.name(),
                     output.format()
                 ),
-                None => log::info!("Horizon renderer: HDR off"),
+                None => log::info!("Rex renderer: HDR off"),
             }
             self.measure_emission();
         }

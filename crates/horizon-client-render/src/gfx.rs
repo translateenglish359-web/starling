@@ -2357,7 +2357,7 @@ pub fn gpu_kind(device_type: &str) -> &'static str {
 fn describe_adapter(adapter: &wgpu::Adapter) {
     let info = adapter.get_info();
     log::info!(
-        "Horizon renderer: {} ({:?}, {:?})",
+        "Rex renderer: {} ({:?}, {:?})",
         info.name,
         info.backend,
         info.device_type
@@ -2467,15 +2467,15 @@ async fn open_device(
         if api == GraphicsApi::OpenGl {
             // An explicit OpenGL ES choice wins over a chosen driver: the way back when a
             // custom Vulkan driver misbehaves past startup.
-            log::info!("Horizon renderer: OpenGL ES chosen: the custom GPU driver {id} stays off");
+            log::info!("Rex renderer: OpenGL ES chosen: the custom GPU driver {id} stays off");
         } else {
             if api != GraphicsApi::Vulkan {
                 log::info!(
-                    "Horizon renderer: custom GPU driver {id} chosen: Vulkan, not {}",
+                    "Rex renderer: custom GPU driver {id} chosen: Vulkan, not {}",
                     api.label()
                 );
             } else {
-                log::info!("Horizon renderer: custom GPU driver {id} chosen");
+                log::info!("Rex renderer: custom GPU driver {id} chosen");
             }
             api = GraphicsApi::Vulkan;
         }
@@ -2507,7 +2507,7 @@ async fn open_device(
             Ok(opened) => {
                 if let Some(first) = &first {
                     log::warn!(
-                        "Horizon renderer: the chosen graphics API gave no GPU ({first}); {}",
+                        "Rex renderer: the chosen graphics API gave no GPU ({first}); {}",
                         if allow_cpu {
                             "rendering on the CPU, which is slow"
                         } else {
@@ -2706,7 +2706,7 @@ async fn open_backend(
     // (OpenGL ES) is tried instead.
     if !renders_depth(adapter.get_texture_format_features(wgpu::TextureFormat::Depth32Float)) {
         log::warn!(
-            "Horizon renderer: skipping {} on {name}: it can't render to a Depth32Float target",
+            "Rex renderer: skipping {} on {name}: it can't render to a Depth32Float target",
             adapter.get_info().name
         );
         return Err(NoDevice::Failed(format!(
@@ -2832,7 +2832,7 @@ async fn open_dxc(
 )> {
     let Some(dll) = dx12_compiler::bundled_dll() else {
         log::info!(
-            "Horizon renderer: no {} beside the game; DirectX 12 compiles shaders with FXC",
+            "Rex renderer: no {} beside the game; DirectX 12 compiles shaders with FXC",
             dx12_compiler::DLL
         );
         return None;
@@ -2841,7 +2841,7 @@ async fn open_dxc(
     let why = match surface_and_adapter(&instance, window, offscreen).await {
         Ok((surface, adapter)) if dx12_compiler::same_adapter(fxc, &adapter.get_info()) => {
             log::info!(
-                "Horizon renderer: DirectX 12 compiles shaders with DXC ({}) on this integrated GPU",
+                "Rex renderer: DirectX 12 compiles shaders with DXC ({}) on this integrated GPU",
                 dll.display()
             );
             return Some((instance, surface, adapter));
@@ -2850,7 +2850,7 @@ async fn open_dxc(
         Err(NoDevice::Failed(e) | NoDevice::NoAdapter(e)) => e,
     };
     log::warn!(
-        "Horizon renderer: DXC from {} didn't load ({why}); DirectX 12 compiles shaders with FXC",
+        "Rex renderer: DXC from {} didn't load ({why}); DirectX 12 compiles shaders with FXC",
         dll.display()
     );
     None
@@ -2872,7 +2872,7 @@ const NO_GPU_DRIVER: &str = "No Vulkan or OpenGL graphics driver found: Horizon 
 /// only sign of where the game stopped. The log file is written unbuffered;
 /// the flush is for loggers that buffer.
 fn startup_step(step: std::fmt::Arguments) {
-    log::info!("Horizon renderer: {step}");
+    log::info!("Rex renderer: {step}");
     log::logger().flush();
 }
 /// "; memory: process 412 MiB, ..." for a log line (`system_stats::memory_note`), or nothing.
@@ -3074,7 +3074,7 @@ impl Renderer {
             let hdr_output = hdr::output(&caps);
             if previous.is_none() {
                 log::info!(
-                    "Horizon renderer: HDR output {}",
+                    "Rex renderer: HDR output {}",
                     hdr_output.map_or("not offered by this display", hdr::Output::name)
                 );
             }
@@ -3107,7 +3107,7 @@ impl Renderer {
                 && previous.is_none()
             {
                 log::info!(
-                    "Horizon renderer: HDR output {} offscreen (HORIZON_HDR_OUTPUT)",
+                    "Rex renderer: HDR output {} offscreen (HORIZON_HDR_OUTPUT)",
                     output.name()
                 );
             }
@@ -3122,7 +3122,7 @@ impl Renderer {
         let float_ok = draws_frame(adapter.get_texture_format_features(LINEAR_FRAME));
         if request.linear_pack && !float_ok {
             log::warn!(
-                "Horizon renderer: the device can't draw a float frame; the shader API 0.2 pack runs on the 8-bit one"
+                "Rex renderer: the device can't draw a float frame; the shader API 0.2 pack runs on the 8-bit one"
             );
         }
         let coverage_ok = hud_coverage::supported(
@@ -3176,7 +3176,7 @@ impl Renderer {
         };
         let sprite_arrays = layers.div_ceil(split).max(1);
         if sprite_arrays > 1 {
-            log::info!("Horizon: {layers} block textures in {sprite_arrays} arrays");
+            log::info!("Rex: {layers} block textures in {sprite_arrays} arrays");
         }
         let sprite_constants = [
             ("SPRITE_ARRAYS", f64::from(sprite_arrays)),
@@ -5136,7 +5136,7 @@ impl Renderer {
             .filter(|_| visbuffer::wanted(&device))
             .map(|f| {
                 log::info!(
-                    "Horizon: solid terrain through a visibility buffer (HORIZON_VISBUFFER)"
+                    "Rex: solid terrain through a visibility buffer (HORIZON_VISBUFFER)"
                 );
                 visbuffer::Visbuffer::new(
                     &device,
@@ -5328,7 +5328,7 @@ impl Renderer {
         reuse.finish(generation);
         if previous.is_some() {
             log::info!(
-                "Horizon renderer: rebuilt on the same device ({} shader modules, layouts and pipelines kept)",
+                "Rex renderer: rebuilt on the same device ({} shader modules, layouts and pipelines kept)",
                 reuse.len()
             );
         }
@@ -5932,7 +5932,7 @@ impl Renderer {
         );
         if let Err(e) = &configured {
             log::warn!(
-                "Horizon renderer: the new window surface did not configure ({e}); retrying"
+                "Rex renderer: the new window surface did not configure ({e}); retrying"
             );
         }
         self.surface_unconfigured = configured.is_err();
@@ -7057,7 +7057,7 @@ impl Renderer {
             return;
         }
         log::info!(
-            "Horizon: compact solid terrain {}",
+            "Rex: compact solid terrain {}",
             if want { "on" } else { "off" }
         );
         self.packed_quads = want;
@@ -7324,7 +7324,7 @@ impl Renderer {
                 &self.device_lost,
             )
         {
-            log::warn!("Horizon renderer: the window surface did not configure ({e})");
+            log::warn!("Rex renderer: the window surface did not configure ({e})");
         }
     }
     /// HDR calibration's test picture (`crate::hdr_calibration`) while it runs, else None.
@@ -7831,7 +7831,7 @@ impl Renderer {
             && !std::mem::replace(&mut self.frame_kept_logged, true)
         {
             log::info!(
-                "Horizon renderer: the {:?} frame stays until the renderer is made again; a shader pack picked or dropped since runs on it",
+                "Rex renderer: the {:?} frame stays until the renderer is made again; a shader pack picked or dropped since runs on it",
                 self.output.frame.format
             );
         }
@@ -8416,7 +8416,7 @@ impl Renderer {
         let depth = Self::depth(&self.device, &config);
         if let Some(e) = checks.pop() {
             log::warn!(
-                "Horizon renderer: no memory for a {}x{} screenshot ({e}); trying half the size",
+                "Rex renderer: no memory for a {}x{} screenshot ({e}); trying half the size",
                 size[0],
                 size[1]
             );
@@ -9069,7 +9069,7 @@ impl Renderer {
             gpu_frame = prepared == gpu_culling::Prepared::Gpu;
             if prepared == gpu_culling::Prepared::OutOfMemory {
                 log::warn!(
-                    "Horizon renderer: GPU culling off until the next start: its buffers do not fit in video memory"
+                    "Rex renderer: GPU culling off until the next start: its buffers do not fit in video memory"
                 );
                 self.offer_gpu_culling(crate::graphics::GpuCullingOffer::OutOfMemory);
                 let _ = self.set_gpu_culling(false);
@@ -12628,7 +12628,7 @@ impl Renderer {
             // Out of memory on the way: the PNG would be black; taken again at half the size.
             if let Some(e) = failed {
                 log::warn!(
-                    "Horizon renderer: a {}x{} screenshot failed ({e}); trying half the size",
+                    "Rex renderer: a {}x{} screenshot failed ({e}); trying half the size",
                     self.config.width,
                     self.config.height
                 );
@@ -12677,7 +12677,7 @@ impl Renderer {
                 && let Some(marker) = self.hdr_marker.take()
             {
                 let _ = std::fs::remove_file(marker);
-                log::info!("Horizon renderer: HDR output presented its first frame");
+                log::info!("Rex renderer: HDR output presented its first frame");
             }
             if let Some(marker) = self.start_marker.take() {
                 let _ = std::fs::remove_file(marker);

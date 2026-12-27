@@ -205,7 +205,7 @@ impl Job<'_> {
         })?;
         if check.verdict == Verdict::No {
             return Err(format!(
-                "{} doesn't run in Horizon: {}",
+                "{} doesn't run in Rex: {}",
                 project.title, check.summary
             ));
         }

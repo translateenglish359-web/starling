@@ -122,7 +122,7 @@ pub fn load_or_create(dir: &Path) -> String {
     let name = generate(seed());
     if let Err(e) = set_values(dir, &[(NAME, Some(&name)), (CHOSEN, None)]) {
         log::warn!(
-            "Horizon: could not keep the player name in {}: {e}",
+            "Rex: could not keep the player name in {}: {e}",
             dir.join(FILE).display()
         );
     }

@@ -214,7 +214,7 @@ pub(super) async fn open_adapter(
             return;
         }
         log::warn!(
-            "Horizon renderer: the graphics device was lost ({reason:?}: {message}){}",
+            "Rex renderer: the graphics device was lost ({reason:?}: {message}){}",
             super::memory_note()
         );
         lost.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -247,11 +247,11 @@ pub(super) async fn open_adapter(
 pub(super) fn log_sprite_split(info: &wgpu::AdapterInfo, split: u32, layers: u32) {
     if info.backend == wgpu::Backend::Metal && split > 512 {
         log::warn!(
-            "Horizon: {split}-layer Metal sprite arrays for {layers} on {}",
+            "Rex: {split}-layer Metal sprite arrays for {layers} on {}",
             info.name
         );
     } else if split < super::sprite_split() {
-        log::info!("Horizon: {split} block textures per array (the GPU's limit)");
+        log::info!("Rex: {split} block textures per array (the GPU's limit)");
     }
 }
 #[cfg(test)]

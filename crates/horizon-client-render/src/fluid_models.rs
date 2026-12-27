@@ -163,7 +163,7 @@ fn resolve(looks: &[FluidLook], registered: &[FluidModel]) -> Vec<ResolvedFluidM
     for model in registered {
         if !looks.iter().any(|look| look.id == model.fluid) {
             log::warn!(
-                "Horizon: a fluid model names {}, which is no world fluid",
+                "Rex: a fluid model names {}, which is no world fluid",
                 model.fluid
             );
         }
@@ -182,7 +182,7 @@ fn resolve_look(look: &FluidLook, registered: &[FluidModel], warn: bool) -> Reso
         name.filter(|name| {
             let valid = namespaced_id(name);
             if !valid && warn {
-                log::warn!("Horizon: fluid {}: bad sprite id {name:?}", look.id);
+                log::warn!("Rex: fluid {}: bad sprite id {name:?}", look.id);
             }
             valid
         })

@@ -138,7 +138,7 @@ impl Game<'_> {
     /// the mods, and the position packet that follows puts the player back.
     pub(super) fn remote_passage_refused(&mut self, id: u64, reason: u8) {
         let Some(why) = refusal_named(reason) else {
-            log::debug!("Horizon: a passage refusal this build does not know: {reason}");
+            log::debug!("Rex: a passage refusal this build does not know: {reason}");
             return;
         };
         self.passages.refused = Some((PassageId::from_raw(id), why));

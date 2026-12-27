@@ -1826,6 +1826,9 @@ impl<'a> Ui<'a> {
         let (u0, v0, u1, v1) = (rect.u0 + du, rect.v0 + dv, rect.u1 - du, rect.v1 - dv);
         self.emit_clipped_uv(x0, y0, x1, y1, u0, v0, u1, v1, u32::MAX);
         self.fill(x, y, w, h, color::hex(0x000000, 70));
+        if REX_ACCENT.load(std::sync::atomic::Ordering::Relaxed) == 0xF2B93B {
+            self.fill(x, y, w, h, color::hex(0xF2B93B, 55));
+        }
     }
 
     // ---- the launcher's components & animated Horizon intro ----
@@ -2659,6 +2662,16 @@ fn rex_theme(mut t: ResolvedTheme) -> ResolvedTheme {
     t.accent = color::hex(accent, 255);
     t.accent_soft = color::hex(accent, 70);
     t.border_strong = t.accent;
+    // Emas: the whole launcher turns gold, not only its buttons.
+    if accent == 0xF2B93B {
+        t.gradient_start = color::hex(0x4A3305, 255);
+        t.gradient_mid = color::hex(0x6B4B0A, 255);
+        t.gradient_end = color::hex(0x2A1C03, 255);
+        t.sidebar_bg = color::hex(0x2A1D04, 170);
+        t.header_bg = color::hex(0x2A1D04, 170);
+        t.surface = color::hex(0x3A2A08, 195);
+        t.border = color::hex(0xB58A2A, 220);
+    }
     t.on_accent = color::hex(0x04121C, 255);
     t.accent_text = t.on_accent;
     t.text_primary = color::hex(0xF2F8FF, 255);

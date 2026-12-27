@@ -6872,6 +6872,7 @@ impl Launcher {
             Some(Action::Mascot) => {
                 MASCOT_TAP.with(|t| t.set(Some(std::time::Instant::now())));
                 MASCOT_TAPS.with(|n| n.set(n.get().wrapping_add(1)));
+                MESSAGE.with(|m| *m.borrow_mut() = None);
             }
             Some(Action::ShopTheme(i)) => shop_tap(usize::from(i)),
             None => {}
@@ -7295,8 +7296,18 @@ fn rex_home(
     ui.image("rex-maskot", *pw, *ph, rgba, left, top, width, height);
     targets.push(([left, top, width, height], Action::Mascot));
     let tapped = MASCOT_TAP.with(|t| t.get());
-    if tapped.is_some_and(|t| t.elapsed().as_secs() < 3) {
-        let hello = mascot_line(MASCOT_TAPS.with(|n| n.get()));
+    let said = MESSAGE.with(|m| {
+        m.borrow()
+            .as_ref()
+            .filter(|(at, _)| at.elapsed().as_secs() < 4)
+            .map(|(_, text)| text.clone())
+    });
+    let line = said.or_else(|| {
+        tapped
+            .is_some_and(|t| t.elapsed().as_secs() < 3)
+            .then(|| mascot_line(MASCOT_TAPS.with(|n| n.get())).to_string())
+    });
+    if let Some(hello) = line.as_deref() {
         let bw = ui.measure(Face::SemiBold, 14.0, hello) + 32.0;
         let bx = (left - bw - 6.0).max(x);
         ui.rounded(bx, top + 16.0, bw, 36.0, 18.0, my3_accent());
@@ -7409,10 +7420,13 @@ fn shop_tap(i: usize) {
         };
         if wallet.owned & (1 << i) == 0 {
             if wallet.coins < price {
+                let short = price - wallet.coins;
+                say(format!("Koin kamu kurang {short} lagi. Login besok ya!"));
                 return;
             }
             wallet.coins -= price;
             wallet.owned |= 1 << i;
+            say("Yey! Tema baru kebuka! Cakep kan?".to_string());
         }
         wallet.theme = i;
         wallet.save();
@@ -7424,22 +7438,32 @@ fn shop_tap(i: usize) {
 fn shop_row(ui: &mut Ui, targets: &mut Vec<([f32; 4], Action)>, x: f32, w: f32, y: f32) {
     let wallet = WALLET.with(|cell| *cell.borrow_mut().get_or_insert_with(Wallet::load));
     let mut bx = x;
-    let mut chip = |ui: &mut Ui, label: &str, fill: u32, ink: u32| {
-        let bw = ui.measure(Face::Medium, 12.0, label) + 24.0;
+    let mut chip = |ui: &mut Ui, label: &str, fill: u32, ink: u32, locked: bool| {
+        let lock = if locked { 14.0 } else { 0.0 };
+        let bw = ui.measure(Face::Medium, 12.0, label) + 24.0 + lock;
         if bx + bw > x + w {
             return None;
         }
         let rect = [bx, y, bw, 30.0];
         ui.rounded(bx, y, bw, 30.0, 15.0, fill);
-        ui.text(Face::Medium, 12.0, bx + 12.0, y + 7.0, ink, label);
+        if locked {
+            // A small padlock: the shackle, its hole, then the body.
+            ui.rounded(bx + 12.0, y + 8.0, 8.0, 10.0, 4.0, ink);
+            ui.rounded(bx + 14.0, y + 10.0, 4.0, 8.0, 2.0, fill);
+            ui.rounded(bx + 11.0, y + 14.0, 10.0, 8.0, 2.0, ink);
+        }
+        ui.text(Face::Medium, 12.0, bx + 12.0 + lock, y + 7.0, ink, label);
         bx += bw + 6.0;
         Some(rect)
     };
     let coins = format!("Koin {} (hari ke-{})", wallet.coins, wallet.streak);
-    chip(ui, &coins, my3_surface(), my3_text());
+    chip(ui, &coins, my3_surface(), my3_text(), false);
     for (i, (name, price, _)) in THEMES.iter().enumerate() {
-        let label = if wallet.owned & (1 << i) == 0 {
+        let locked = wallet.owned & (1 << i) == 0;
+        let label = if locked {
             format!("{name} {price}")
+        } else if i == wallet.theme {
+            format!("{name} (Dipakai)")
         } else {
             (*name).to_string()
         };
@@ -7449,8 +7473,18 @@ fn shop_row(ui: &mut Ui, targets: &mut Vec<([f32; 4], Action)>, x: f32, w: f32, 
         } else {
             (my3_surface(), my3_muted())
         };
-        if let Some(rect) = chip(ui, &label, fill, ink) {
+        if let Some(rect) = chip(ui, &label, fill, ink, locked) {
             targets.push((rect, Action::ShopTheme(i as u8)));
         }
     }
+}
+
+thread_local! {
+    static MESSAGE: std::cell::RefCell<Option<(std::time::Instant, String)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Puts words in the mascot's bubble for a few seconds.
+fn say(text: String) {
+    MESSAGE.with(|m| *m.borrow_mut() = Some((std::time::Instant::now(), text)));
 }

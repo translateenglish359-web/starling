@@ -2635,6 +2635,9 @@ pub fn active_theme() -> ResolvedTheme {
     rex_theme(ResolvedTheme::default())
 }
 
+/// The accent bought in the Rex shop, as 0xRRGGBB.
+pub static REX_ACCENT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x22C7F0);
+
 /// The launcher's own look: deep navy, cyan buttons, see-through panels.
 fn rex_theme(mut t: ResolvedTheme) -> ResolvedTheme {
     t.is_light = false;
@@ -2652,9 +2655,10 @@ fn rex_theme(mut t: ResolvedTheme) -> ResolvedTheme {
     t.surface_bright = color::hex(0x1B3150, 215);
     t.surface_selected = color::hex(0x145A7A, 225);
     t.border = color::hex(0x2F5578, 200);
-    t.border_strong = color::hex(0x4FD8FF, 255);
-    t.accent = color::hex(0x22C7F0, 255);
-    t.accent_soft = color::hex(0x22C7F0, 70);
+    let accent = REX_ACCENT.load(std::sync::atomic::Ordering::Relaxed);
+    t.accent = color::hex(accent, 255);
+    t.accent_soft = color::hex(accent, 70);
+    t.border_strong = t.accent;
     t.on_accent = color::hex(0x04121C, 255);
     t.accent_text = t.on_accent;
     t.text_primary = color::hex(0xF2F8FF, 255);

@@ -234,6 +234,7 @@ impl AnimState {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Action {
     Mascot,
+    ShopTheme(u8),
     Page(Page),
     SettingsCat(SettingsCategory),
     Play,
@@ -6870,7 +6871,9 @@ impl Launcher {
             }
             Some(Action::Mascot) => {
                 MASCOT_TAP.with(|t| t.set(Some(std::time::Instant::now())));
+                MASCOT_TAPS.with(|n| n.set(n.get().wrapping_add(1)));
             }
+            Some(Action::ShopTheme(i)) => shop_tap(usize::from(i)),
             None => {}
         }
         Ok(())
@@ -7263,6 +7266,7 @@ fn rex_home(
     y: f32,
     h: f32,
 ) {
+    shop_row(ui, targets, x, w, y + 40.0);
     let mut bx = x;
     for line in phone_info() {
         let bw = ui.measure(Face::Medium, 13.0, &line) + 28.0;
@@ -7292,11 +7296,161 @@ fn rex_home(
     targets.push(([left, top, width, height], Action::Mascot));
     let tapped = MASCOT_TAP.with(|t| t.get());
     if tapped.is_some_and(|t| t.elapsed().as_secs() < 3) {
-        let hello = "Hai! Ayo main bareng!";
+        let hello = mascot_line(MASCOT_TAPS.with(|n| n.get()));
         let bw = ui.measure(Face::SemiBold, 14.0, hello) + 32.0;
         let bx = (left - bw - 6.0).max(x);
         ui.rounded(bx, top + 16.0, bw, 36.0, 18.0, my3_accent());
         let ink = crate::ha_launcher::client::ui_theme::active_theme().on_accent;
         ui.text(Face::SemiBold, 14.0, bx + 16.0, top + 25.0, ink, hello);
+    }
+}
+
+thread_local! {
+    static MASCOT_TAPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// A new line on every tap; after many taps the mascot complains.
+fn mascot_line(taps: u32) -> &'static str {
+    const HELLO: [&str; 9] = [
+        "Hai! Ayo main bareng!",
+        "Akhirnya kamu datang juga!",
+        "Selamat datang, Bos Rex!",
+        "Jangan cuma liatin aku, pencet Play gih!",
+        "Jangan AFK ya, nanti base dirusuh!",
+        "Jangan lupa bawa pedang tajam!",
+        "Kalau kalah, kita coba lagi!",
+        "Jangan lupa makan dan minum ya!",
+        "Launcher lain nggak punya aku!",
+    ];
+    const TEASED: [&str; 4] = [
+        "Ih, geli tau!",
+        "Udah, capek dipencet terus!",
+        "Stop! Nanti aku ngambek loh!",
+        "Kamu suka ya pencet-pencet aku?",
+    ];
+    let n = taps.saturating_sub(1) as usize;
+    if taps % 14 > 9 {
+        TEASED[n % TEASED.len()]
+    } else {
+        HELLO[n % HELLO.len()]
+    }
+}
+
+/// Name, price and accent colour of each theme. The first is free.
+const THEMES: [(&str, u32, u32); 5] = [
+    ("Cyan", 0, 0x22C7F0),
+    ("Ungu", 50, 0x9B7BFF),
+    ("Hijau", 100, 0x3DDC97),
+    ("Neon", 200, 0xC6F432),
+    ("Emas", 500, 0xF2B93B),
+];
+
+/// The coins, kept in `rex.txt` in the game folder.
+#[derive(Clone, Copy, Default)]
+struct Wallet {
+    coins: u32,
+    day: u64,
+    streak: u32,
+    theme: usize,
+    owned: u32,
+}
+
+impl Wallet {
+    fn save(&self) {
+        let text = format!(
+            "{} {} {} {} {}",
+            self.coins, self.day, self.streak, self.theme, self.owned
+        );
+        if let Err(e) = std::fs::write("rex.txt", text) {
+            log::warn!("could not save the coins: {e}");
+        }
+    }
+
+    /// Reads the file and pays the day's check-in: 10, and 100 more every 7th day in a row.
+    fn load() -> Self {
+        let text = std::fs::read_to_string("rex.txt").unwrap_or_default();
+        let mut n = text.split_whitespace().map(|v| v.parse::<u64>().unwrap_or(0));
+        let mut next = || n.next().unwrap_or(0);
+        let mut wallet = Wallet {
+            coins: next() as u32,
+            day: next(),
+            streak: next() as u32,
+            theme: (next() as usize).min(THEMES.len() - 1),
+            owned: next() as u32 | 1,
+        };
+        // Days are counted in western Indonesian time (UTC+7).
+        let today = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| (d.as_secs() + 7 * 3600) / 86_400);
+        if today > wallet.day {
+            wallet.streak = if today == wallet.day + 1 { wallet.streak + 1 } else { 1 };
+            let bonus = if wallet.streak % 7 == 0 { 100 } else { 0 };
+            wallet.coins = wallet.coins.saturating_add(10 + bonus);
+            wallet.day = today;
+            wallet.save();
+        }
+        crate::ha_launcher::client::ui_theme::REX_ACCENT
+            .store(THEMES[wallet.theme].2, Ordering::Relaxed);
+        wallet
+    }
+}
+
+thread_local! {
+    static WALLET: std::cell::RefCell<Option<Wallet>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Buys the theme if there are coins enough, then wears it.
+fn shop_tap(i: usize) {
+    WALLET.with(|cell| {
+        let mut cell = cell.borrow_mut();
+        let wallet = cell.get_or_insert_with(Wallet::load);
+        let Some(&(_, price, accent)) = THEMES.get(i) else {
+            return;
+        };
+        if wallet.owned & (1 << i) == 0 {
+            if wallet.coins < price {
+                return;
+            }
+            wallet.coins -= price;
+            wallet.owned |= 1 << i;
+        }
+        wallet.theme = i;
+        wallet.save();
+        crate::ha_launcher::client::ui_theme::REX_ACCENT.store(accent, Ordering::Relaxed);
+    });
+}
+
+/// The coin bubble and the theme shop: a price until bought.
+fn shop_row(ui: &mut Ui, targets: &mut Vec<([f32; 4], Action)>, x: f32, w: f32, y: f32) {
+    let wallet = WALLET.with(|cell| *cell.borrow_mut().get_or_insert_with(Wallet::load));
+    let mut bx = x;
+    let mut chip = |ui: &mut Ui, label: &str, fill: u32, ink: u32| {
+        let bw = ui.measure(Face::Medium, 12.0, label) + 24.0;
+        if bx + bw > x + w {
+            return None;
+        }
+        let rect = [bx, y, bw, 30.0];
+        ui.rounded(bx, y, bw, 30.0, 15.0, fill);
+        ui.text(Face::Medium, 12.0, bx + 12.0, y + 7.0, ink, label);
+        bx += bw + 6.0;
+        Some(rect)
+    };
+    let coins = format!("Koin {} (hari ke-{})", wallet.coins, wallet.streak);
+    chip(ui, &coins, my3_surface(), my3_text());
+    for (i, (name, price, _)) in THEMES.iter().enumerate() {
+        let label = if wallet.owned & (1 << i) == 0 {
+            format!("{name} {price}")
+        } else {
+            (*name).to_string()
+        };
+        let (fill, ink) = if i == wallet.theme {
+            let on = crate::ha_launcher::client::ui_theme::active_theme().on_accent;
+            (my3_accent(), on)
+        } else {
+            (my3_surface(), my3_muted())
+        };
+        if let Some(rect) = chip(ui, &label, fill, ink) {
+            targets.push((rect, Action::ShopTheme(i as u8)));
+        }
     }
 }

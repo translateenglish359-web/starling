@@ -998,6 +998,17 @@ impl<'a> Ui<'a> {
     }
     /// A filled rectangle with rounded corners.
     pub fn rounded(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: u32) {
+        // Buttons are bubbles: fully round ends, and a shine on the cyan ones.
+        let button = radius >= 4.0 && (24.0..=72.0).contains(&h);
+        let radius = if button { h / 2.0 } else { radius };
+        self.rounded_plain(x, y, w, h, radius, color);
+        if button && color == active_theme().accent {
+            let shine = color::hex(0xFFFFFF, 55);
+            self.rounded_plain(x + h * 0.3, y + h * 0.1, w - h * 0.6, h * 0.3, h * 0.15, shine);
+        }
+    }
+
+    fn rounded_plain(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: u32) {
         if color >> 24 == 0 {
             return;
         }
@@ -1073,27 +1084,25 @@ impl<'a> Ui<'a> {
         let (bar, width) = (h * 0.2, h * 0.68);
         let (left, top) = (cx - width / 2.0, cy - h / 2.0);
         let r = bar / 2.0;
-        self.rounded(left, top, bar, h, r, color);
-        self.rounded(left, top, width * 0.82, bar, r, color);
-        self.rounded(left, top + h * 0.42, width * 0.82, bar, r, color);
-        self.rounded(left + width - bar, top + h * 0.07, bar, h * 0.5, r, color);
+        self.rounded_plain(left, top, bar, h, r, color);
+        self.rounded_plain(left, top, width * 0.82, bar, r, color);
+        self.rounded_plain(left, top + h * 0.42, width * 0.82, bar, r, color);
+        self.rounded_plain(left + width - bar, top + h * 0.07, bar, h * 0.5, r, color);
         let (x0, y0) = (left + width * 0.42, top + h * 0.52);
         let (x1, y1) = (left + width - r, top + h - r);
         for i in 0..=16 {
             let t = i as f32 / 16.0;
             let (x, y) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-            self.rounded(x - r, y - r, bar, bar, r, color);
+            self.rounded_plain(x - r, y - r, bar, bar, r, color);
         }
     }
 
     /// Draw the stylized two-tone Horizon `H` mark at `(x, y)` in `size x size` dp.
     pub fn horizon_logo(&mut self, x: f32, y: f32, size: f32) {
-        let theme = active_theme();
-        let primary = theme.accent;
-        let shadow = color::with_alpha(theme.surface_selected, 0.92);
         let (cx, cy) = (x + size / 2.0, y + size / 2.0);
-        self.rex_mark(cx, cy + 0.5, size * 0.92, shadow);
-        self.rex_mark(cx, cy, size * 0.92, primary);
+        let cyan = active_theme().accent;
+        self.rounded(x - 2.0, y - 2.0, size + 4.0, size + 4.0, size, cyan);
+        self.rex_mark(cx, cy, size * 0.66, color::hex(0xFFFFFF, 255));
     }
 
     pub fn m3_switch(&mut self, x: f32, y: f32, on: bool) {
@@ -1744,6 +1753,79 @@ impl<'a> Ui<'a> {
         } else {
             self.fill(x, y, w, h, theme.bg_solid);
         }
+        self.video_background(x, y, w, h);
+    }
+
+    /// `background/*.png` in the game folder, played at 10 frames a second behind everything.
+    fn video_background(&mut self, x: f32, y: f32, w: f32, h: f32) {
+        const W: u32 = 256;
+        const H: u32 = 144;
+        static FRAMES: std::sync::OnceLock<(Vec<std::path::PathBuf>, std::time::Instant)> =
+            std::sync::OnceLock::new();
+        static LAST: std::sync::Mutex<(usize, usize, Vec<u8>)> =
+            std::sync::Mutex::new((usize::MAX, 0, Vec::new()));
+        let (frames, start) = FRAMES.get_or_init(|| {
+            let mut frames: Vec<_> = std::fs::read_dir("background")
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "png"))
+                .collect();
+            frames.sort();
+            (frames, std::time::Instant::now())
+        });
+        if frames.is_empty() || w <= 0.0 || h <= 0.0 {
+            return;
+        }
+        let index = (start.elapsed().as_millis() / 100) as usize % frames.len();
+        let atlas = self.atlas;
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        let fresh = last.0 != index;
+        if fresh {
+            let decoded = std::fs::read(&frames[index]).ok().and_then(|b| {
+                image::load_from_memory_with_format(&b, image::ImageFormat::Png).ok()
+            });
+            let Some(decoded) = decoded else {
+                return;
+            };
+            let filter = image::imageops::FilterType::Triangle;
+            last.2 = decoded.resize_exact(W, H, filter).to_rgba8().into_raw();
+            last.0 = index;
+        }
+        // Upload only when the picture or the atlas changed.
+        let id = atlas as *const HudAtlas as usize;
+        let upload = fresh || last.1 != id;
+        last.1 = id;
+        let rect = with_cache(atlas, |c| {
+            let Some(&rect) = c.images.get("rex-video") else {
+                let rect = c.upload_rgba(atlas, W, H, last.2.clone())?;
+                c.images.insert("rex-video".into(), rect);
+                return Some(rect);
+            };
+            if upload {
+                c.pending.push(crate::font::Patch {
+                    x: (rect.u0 * atlas.width as f32).round() as u32,
+                    y: (rect.v0 * atlas.height as f32).round() as u32,
+                    width: W,
+                    height: H,
+                    rgba: last.2.clone(),
+                });
+            }
+            Some(rect)
+        });
+        let Some(rect) = rect else {
+            return;
+        };
+        // Fill the screen and crop what sticks out, keeping the picture's shape.
+        let (screen, picture) = (w / h, W as f32 / H as f32);
+        let du = (rect.u1 - rect.u0) * (1.0 - (screen / picture).min(1.0)) / 2.0;
+        let dv = (rect.v1 - rect.v0) * (1.0 - (picture / screen).min(1.0)) / 2.0;
+        let (x0, y0) = (self.px_x(x), self.px_y(y));
+        let (x1, y1) = (self.px_x(x + w), self.px_y(y + h));
+        let (u0, v0, u1, v1) = (rect.u0 + du, rect.v0 + dv, rect.u1 - du, rect.v1 - dv);
+        self.emit_clipped_uv(x0, y0, x1, y1, u0, v0, u1, v1, u32::MAX);
+        self.fill(x, y, w, h, color::hex(0x000000, 70));
     }
 
     // ---- the launcher's components & animated Horizon intro ----
@@ -2548,9 +2630,36 @@ pub fn active_theme() -> ResolvedTheme {
     if let Ok(guard) = ACTIVE_THEME.lock()
         && let Some(theme) = *guard
     {
-        return theme;
+        return rex_theme(theme);
     }
-    ResolvedTheme::default()
+    rex_theme(ResolvedTheme::default())
+}
+
+/// The launcher's own look: deep navy, cyan buttons, see-through panels.
+fn rex_theme(mut t: ResolvedTheme) -> ResolvedTheme {
+    t.is_light = false;
+    t.is_gradient = true;
+    t.use_three_stops = true;
+    t.gradient_mid_pos = 0.55;
+    t.bg_solid = color::hex(0x08111F, 255);
+    t.gradient_start = color::hex(0x0A1E3F, 255);
+    t.gradient_mid = color::hex(0x0B1730, 255);
+    t.gradient_end = color::hex(0x04343F, 255);
+    t.sidebar_bg = color::hex(0x060D18, 150);
+    t.header_bg = color::hex(0x060D18, 150);
+    t.surface = color::hex(0x0F1C30, 180);
+    t.surface_dim = color::hex(0x0A1424, 190);
+    t.surface_bright = color::hex(0x1B3150, 215);
+    t.surface_selected = color::hex(0x145A7A, 225);
+    t.border = color::hex(0x2F5578, 200);
+    t.border_strong = color::hex(0x4FD8FF, 255);
+    t.accent = color::hex(0x22C7F0, 255);
+    t.accent_soft = color::hex(0x22C7F0, 70);
+    t.on_accent = color::hex(0x04121C, 255);
+    t.accent_text = t.on_accent;
+    t.text_primary = color::hex(0xF2F8FF, 255);
+    t.text_muted = color::hex(0x9DB8D2, 255);
+    t
 }
 
 pub fn set_active_theme(theme: ResolvedTheme) {

@@ -1232,19 +1232,14 @@ impl Launcher {
         self.targets
             .push(([pill_x, pill_y, pill_w, pill_h], Action::Account));
 
-        // ---- Left Vertical Navigation Rail + Smooth Gliding Active Pill ----
-        let sidebar_w = if w < 560.0 { 136.0 } else { 184.0 };
-        ui.rounded(
-            sidebar_w,
-            56.0,
-            1.0,
-            (h - 68.0).max(10.0),
-            0.0,
-            my3_border(),
-        );
+        // ---- Right-hand dock of bubble buttons ----
+        let rail_w = 84.0;
+        let rail_x = w - rail_w - 8.0;
+        ui.rounded(rail_x, 58.0, rail_w, (h - 66.0).max(10.0), 22.0, my3_surface());
         let nav_start_y = 62.0;
-        let nav_step = ((h - nav_start_y - 14.0) / 6.0).clamp(36.0, 48.0);
-        let nav_h = (nav_step - 5.0).clamp(32.0, 41.0);
+        let count = Page::ALL.len() as f32;
+        let nav_step = ((h - nav_start_y - 14.0) / count).clamp(34.0, 56.0);
+        let nav_h = (nav_step - 4.0).clamp(30.0, 50.0);
         let selected_idx = Page::ALL
             .iter()
             .position(|p| *p == self.catalog.page)
@@ -1264,45 +1259,38 @@ impl Launcher {
             self.catalog.sections,
         );
 
-        // Draw gliding MY3 active indicator pill
+        // The bubble that glides to the open page.
         ui.rounded(
-            10.0,
+            rail_x + 6.0,
             self.anim.nav_pill_y,
-            sidebar_w - 20.0,
+            rail_w - 12.0,
             nav_h,
-            nav_h * 0.5,
-            my3_nav_active(),
+            16.0,
+            my3_accent(),
         );
 
         for (i, page) in Page::ALL.iter().enumerate() {
-            let nx = 10.0;
+            let nx = rail_x + 6.0;
             let ny = nav_start_y + i as f32 * nav_step;
-            let nw = sidebar_w - 20.0;
+            let nw = rail_w - 12.0;
             let selected = *page == self.catalog.page;
-            let fg = if selected { my3_text() } else { my3_muted() };
-            ui.icon(
-                page_icon(*page),
-                nx + 14.0,
-                ny + (nav_h - 17.0) * 0.5,
-                17.0,
-                fg,
-            );
-            let label = ui.fit_text(Face::Medium, 13.5, page.name(), nw - 42.0);
-            ui.text(
-                Face::Medium,
-                13.5,
-                nx + 39.0,
-                ny + (nav_h - 19.0) * 0.5,
-                fg,
-                &label,
-            );
+            let fg = if selected {
+                crate::ha_launcher::client::ui_theme::active_theme().on_accent
+            } else {
+                my3_muted()
+            };
+            let top = ny + (nav_h - 29.0) * 0.5;
+            ui.icon(page_icon(*page), nx + (nw - 16.0) * 0.5, top, 16.0, fg);
+            let label = ui.fit_text(Face::Medium, 9.5, page.name(), nw - 4.0);
+            let lw = ui.measure(Face::Medium, 9.5, &label);
+            ui.text(Face::Medium, 9.5, nx + (nw - lw) * 0.5, top + 17.0, fg, &label);
             self.targets
                 .push(([nx, ny, nw, nav_h], Action::Page(*page)));
         }
 
         // ---- Main Content Area (with smooth slide transition offset) ----
-        let content_x = sidebar_w + 22.0;
-        let content_w = (w - content_x - 22.0).max(160.0);
+        let content_x = 18.0;
+        let content_w = (rail_x - content_x - 14.0).max(160.0);
         let compact = content_w < 430.0;
         let page = self.catalog.page;
         let slide_y = self.anim.page_slide;

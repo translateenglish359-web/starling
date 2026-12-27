@@ -389,7 +389,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                 .into(),
             None,
         ),
-        Step::Start => ("Set up Starling", tr("setup.intro"), None),
+        Step::Start => ("Set up Rex", tr("setup.intro"), None),
         Step::Offline => (
             "Are you sure?",
             "You will not be able to play on most servers! We highly recommend signing in with \
@@ -397,8 +397,8 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                 .into(),
             None,
         ),
-        Step::Talking(message) => ("Set up Starling", message.clone(), None),
-        Step::AccountForm => ("Set up Starling", String::new(), None),
+        Step::Talking(message) => ("Set up Rex", message.clone(), None),
+        Step::AccountForm => ("Set up Rex", String::new(), None),
         Step::Code { link, .. } => (
             "Sign in with Microsoft",
             format!("On {link}, enter this code:"),
@@ -454,18 +454,18 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
         Step::Unpacking => ("Preparing the game", "Unpacking Java.".into(), None),
         Step::Preparing(line) => (
             "Preparing the game",
-            "This takes a few minutes. Keep Starling open.".into(),
+            "This takes a few minutes. Keep Rex open.".into(),
             Some(line.clone()),
         ),
         #[cfg(target_os = "android")]
         Step::StartupScreen { error, .. } => (
-            "Starling is ready",
+            "Rex is ready",
             "Open the launcher or go straight to the game. Starling remembers your choice. Change it anytime in Settings > Launcher."
                 .into(),
             error.clone(),
         ),
         Step::Done => (
-            "Starting Starling",
+            "Starting Rex",
             "The game files are ready.".into(),
             None,
         ),

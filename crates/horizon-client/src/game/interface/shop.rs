@@ -99,6 +99,8 @@ struct Shop {
     /// The scoreboard name the money is under.
     holder: String,
     prompt: Option<Prompt>,
+    /// When the prompt was asked; an old one is dropped.
+    prompt_at: Option<std::time::Instant>,
     /// A category or good picked up by a right click, waiting for a place to drop.
     grab: Option<(View, usize)>,
     /// The page of goods shown (28 a page).
@@ -120,6 +122,7 @@ static SHOP: Mutex<Shop> = Mutex::new(Shop {
     last_admin: View::Home,
     holder: String::new(),
     prompt: None,
+    prompt_at: None,
     grab: None,
     page: 0,
     pick: Vec::new(),
@@ -768,6 +771,13 @@ impl Game<'_> {
         self.right = false;
     }
 
+    /// Closes the shop and goes back to the game (not to the inventory screen).
+    fn shop_leave(&mut self) {
+        self.close_container();
+        self.set_screen(Screen::Playing);
+        self.capture(true);
+    }
+
     /// Removes every shop display stack from the player's hands and inventory.
     pub(super) fn shop_clean(&mut self) {
         if self.carried.as_ref().is_some_and(is_display) {
@@ -1068,7 +1078,7 @@ impl Game<'_> {
                 self.shop_refresh();
             }
             Act::BuyQty(c, k, q) => self.shop_buy(c, k, q),
-            Act::Close => self.close_container(),
+            Act::Close => self.shop_leave(),
             Act::CurrencyMoney => {
                 self.shop_setup_money();
                 shop().currency = Currency::Score("money".to_string());
@@ -1164,9 +1174,15 @@ impl Game<'_> {
                 }
             }
             Act::Ask(prompt, text) => {
-                shop().prompt = Some(prompt);
-                self.close_container();
+                {
+                    let mut s = shop();
+                    s.prompt = Some(prompt);
+                    s.prompt_at = Some(std::time::Instant::now());
+                }
+                self.shop_leave();
                 self.shop_say(text.to_string());
+                // The chat box opens by itself; the shop comes back once it is sent.
+                self.begin_chat_screen("", false);
             }
         }
     }
@@ -1181,12 +1197,21 @@ impl Game<'_> {
 
     /// A chat line while a prompt is waiting: true when it was the answer.
     pub(super) fn shop_prompt(&mut self, text: &str) -> bool {
-        let Some(prompt) = shop().prompt.take() else {
-            return false;
+        let prompt = {
+            let mut s = shop();
+            let fresh = s
+                .prompt_at
+                .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(180));
+            match s.prompt.take() {
+                Some(p) if fresh => p,
+                _ => return false,
+            }
         };
         let text = text.trim();
         if text.eq_ignore_ascii_case("batal") {
-            self.shop_say("Dibatalkan. Ketik .shop menu untuk lanjut.".to_string());
+            let view = shop().view;
+            self.shop_say("Dibatalkan.".to_string());
+            self.open_shop(view);
             return true;
         }
         let mut s = shop();
@@ -1238,8 +1263,10 @@ impl Game<'_> {
             },
         };
         save(&s);
+        let view = s.view;
         drop(s);
-        self.shop_say(format!("{done} Ketik .shop menu untuk lanjut."));
+        self.shop_say(done);
+        self.open_shop(view);
         true
     }
 
@@ -1363,7 +1390,11 @@ impl Game<'_> {
         match rest.trim() {
             "" => self.open_shop(View::Shop),
             "menu" => {
-                let view = shop().last_admin;
+                let view = {
+                    let mut s = shop();
+                    s.prompt = None;
+                    s.last_admin
+                };
                 self.open_shop(view);
             }
             _ => self.shop_say("Pakai: .shop (buka toko) atau .shop menu (pengaturan).".to_string()),

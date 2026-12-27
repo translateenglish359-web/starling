@@ -1293,9 +1293,6 @@ impl Catalog {
         self.status = "Download cancelled.".into();
     }
     pub fn download_label(&self, project: &Project) -> Option<String> {
-        if native_unsupported(project) {
-            return Some("Unsupported".into());
-        }
         if self
             .downloading
             .as_ref()

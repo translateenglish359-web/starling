@@ -1783,14 +1783,14 @@ impl<'a> Ui<'a> {
         let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
         let fresh = last.0 != index;
         if fresh {
-            let decoded = std::fs::read(&frames[index]).ok().and_then(|b| {
-                image::load_from_memory_with_format(&b, image::ImageFormat::Png).ok()
-            });
-            let Some(decoded) = decoded else {
+            let decoded = std::fs::read(&frames[index])
+                .ok()
+                .and_then(|b| crate::hud::decode_bytes(&b).ok())
+                .filter(|(fw, fh, _)| (*fw, *fh) == (W, H));
+            let Some((_, _, pixels)) = decoded else {
                 return;
             };
-            let filter = image::imageops::FilterType::Triangle;
-            last.2 = decoded.resize_exact(W, H, filter).to_rgba8().into_raw();
+            last.2 = pixels;
             last.0 = index;
         }
         // Upload only when the picture or the atlas changed.

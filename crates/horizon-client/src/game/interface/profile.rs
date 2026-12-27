@@ -98,11 +98,11 @@ impl Game<'_> {
         if !self.has_singleplayer_server() {
             return;
         }
-        let (refresh, fire, warn) = {
+        let (refresh, fire, warn, ting) = {
             let mut p = profile();
             let refresh = p.since % 20 == 0;
             p.since += 1;
-            let (mut fire, mut warn) = (false, None);
+            let (mut fire, mut warn, mut ting) = (false, None, false);
             if p.clear {
                 p.ticks = p.ticks.saturating_sub(1);
                 if p.ticks == 0 {
@@ -110,11 +110,15 @@ impl Game<'_> {
                     p.ticks = CLEAR_TICKS;
                 } else if p.ticks == 600 {
                     warn = Some(30);
+                } else if p.ticks == 400 {
+                    warn = Some(20);
                 } else if p.ticks == 200 {
                     warn = Some(10);
                 }
+                // A ting at 20 s (twice), at 10 s and for each of the last 5 s.
+                ting = matches!(p.ticks, 400 | 390 | 200 | 100 | 80 | 60 | 40 | 20);
             }
-            (refresh, fire, warn)
+            (refresh, fire, warn, ting)
         };
         if refresh {
             let name = self.options.player_name().to_string();
@@ -126,6 +130,9 @@ impl Game<'_> {
             let mut p = profile();
             p.name = name;
             p.balance = balance;
+        }
+        if ting {
+            self.player_menu_sound("minecraft:block.note_block.pling");
         }
         if let Some(secs) = warn {
             self.starling_profile_say(format!("Clear Drop dalam {secs} detik. Ambil barangmu!"));

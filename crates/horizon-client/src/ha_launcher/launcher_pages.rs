@@ -233,6 +233,7 @@ impl AnimState {
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Action {
+    Mascot,
     Page(Page),
     SettingsCat(SettingsCategory),
     Play,
@@ -1423,6 +1424,9 @@ impl Launcher {
             } else {
                 let card_y = 66.0 + slide_y;
                 let card_h = (h - 178.0).clamp(220.0, 280.0);
+                if installed {
+                    rex_home(&mut ui, &mut self.targets, content_x, content_w, card_y, h);
+                } else {
                 ui.rounded(content_x, card_y, content_w, card_h, 20.0, my3_surface());
                 ui.border(content_x, card_y, content_w, card_h, 20.0, my3_border());
 
@@ -1453,6 +1457,7 @@ impl Launcher {
                     ),
                 );
 
+                }
                 let btn_y = (h - 92.0).max(card_y + card_h + 12.0);
                 let play_w = content_w.min(256.0);
                 let is_launching = self.launching;
@@ -1945,9 +1950,8 @@ impl Launcher {
                     &fitted,
                 );
             }
-            if page == Page::Play
-                || (page == Page::Settings
-                    && self.catalog.settings_category == SettingsCategory::Overview)
+            if page == Page::Settings
+                && self.catalog.settings_category == SettingsCategory::Overview
             {
                 button(
                     &mut ui,
@@ -6864,6 +6868,9 @@ impl Launcher {
                 self.catalog.editing = None;
                 crate::ha_launcher::platform::hide();
             }
+            Some(Action::Mascot) => {
+                MASCOT_TAP.with(|t| t.set(Some(std::time::Instant::now())));
+            }
             None => {}
         }
         Ok(())
@@ -7202,4 +7209,94 @@ fn wrap_text_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Ve
         lines.push("No additional description available.".into());
     }
     lines
+}
+
+thread_local! {
+    static MASCOT_TAP: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// Free RAM and storage, read again every few seconds.
+fn phone_info() -> Vec<String> {
+    static INFO: std::sync::Mutex<Option<(std::time::Instant, Vec<String>)>> =
+        std::sync::Mutex::new(None);
+    let mut cache = INFO.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, lines)) = cache.as_ref()
+        && at.elapsed().as_secs() < 15
+    {
+        return lines.clone();
+    }
+    let mut lines = Vec::new();
+    let number = |text: &str| text.split_whitespace().find_map(|w| w.parse::<f64>().ok());
+    if let Ok(mem) = std::fs::read_to_string("/proc/meminfo")
+        && let Some(kb) = mem
+            .lines()
+            .find_map(|l| l.strip_prefix("MemAvailable:"))
+            .and_then(number)
+    {
+        lines.push(format!("RAM kosong {:.1} GB", kb / 1_048_576.0));
+    }
+    // `df -k .`: the last line's fourth column is what is left, in KiB.
+    if let Ok(out) = std::process::Command::new("df").args(["-k", "."]).output()
+        && let Some(kb) = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .last()
+            .and_then(|l| l.split_whitespace().nth(3))
+            .and_then(|w| w.parse::<f64>().ok())
+    {
+        lines.push(format!("Sisa memori {:.1} GB", kb / 1_048_576.0));
+    }
+    // Some phones don't let an app read this; then there is no battery bubble.
+    if let Ok(level) = std::fs::read_to_string("/sys/class/power_supply/battery/capacity") {
+        lines.push(format!("Baterai {}%", level.trim()));
+    }
+    *cache = Some((std::time::Instant::now(), lines.clone()));
+    lines
+}
+
+/// The home page: phone bubbles on top, and the player's own `maskot.png` at the bottom right,
+/// bobbing, which says hello when tapped. The background shows between them.
+fn rex_home(
+    ui: &mut Ui,
+    targets: &mut Vec<([f32; 4], Action)>,
+    x: f32,
+    w: f32,
+    y: f32,
+    h: f32,
+) {
+    let mut bx = x;
+    for line in phone_info() {
+        let bw = ui.measure(Face::Medium, 13.0, &line) + 28.0;
+        if bx + bw > x + w {
+            break;
+        }
+        ui.rounded(bx, y, bw, 32.0, 16.0, my3_surface());
+        ui.text(Face::Medium, 13.0, bx + 14.0, y + 7.0, my3_text(), &line);
+        bx += bw + 8.0;
+    }
+    static MASCOT: std::sync::OnceLock<Option<(u32, u32, Vec<u8>)>> = std::sync::OnceLock::new();
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let picture = MASCOT.get_or_init(|| {
+        crate::ha_launcher::client::hud::decode(std::path::Path::new("maskot.png"))
+            .ok()
+            .filter(|(pw, ph, _)| *pw <= 512 && *ph <= 512)
+    });
+    let Some((pw, ph, rgba)) = picture else {
+        return;
+    };
+    let height = (h - y - 60.0).clamp(80.0, 230.0);
+    let width = height * *pw as f32 / *ph as f32;
+    let seconds = START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32();
+    let left = x + w - width - 4.0;
+    let top = h - height - 12.0 + (seconds * 2.0).sin() * 4.0;
+    ui.image("rex-maskot", *pw, *ph, rgba, left, top, width, height);
+    targets.push(([left, top, width, height], Action::Mascot));
+    let tapped = MASCOT_TAP.with(|t| t.get());
+    if tapped.is_some_and(|t| t.elapsed().as_secs() < 3) {
+        let hello = "Hai! Ayo main bareng!";
+        let bw = ui.measure(Face::SemiBold, 14.0, hello) + 32.0;
+        let bx = (left - bw - 6.0).max(x);
+        ui.rounded(bx, top + 16.0, bw, 36.0, 18.0, my3_accent());
+        let ink = crate::ha_launcher::client::ui_theme::active_theme().on_accent;
+        ui.text(Face::SemiBold, 14.0, bx + 16.0, top + 25.0, ink, hello);
+    }
 }

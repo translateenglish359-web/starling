@@ -88,12 +88,12 @@ fn clock(ticks: u32) -> String {
 }
 
 impl Game<'_> {
-    fn profile_say(&mut self, text: String) {
+    fn starling_profile_say(&mut self, text: String) {
         self.system_message(horizon_client::text::Text::literal(text));
     }
 
     /// Once a tick: the countdown of Clear Drop and, now and then, the numbers of the panel.
-    pub(super) fn profile_tick(&mut self) {
+    pub(super) fn starling_profile_tick(&mut self) {
         // A server owns its own items.
         if self.remote.is_some() {
             return;
@@ -128,24 +128,24 @@ impl Game<'_> {
             p.balance = balance;
         }
         if let Some(secs) = warn {
-            self.profile_say(format!("Clear Drop dalam {secs} detik. Ambil barangmu!"));
+            self.starling_profile_say(format!("Clear Drop dalam {secs} detik. Ambil barangmu!"));
         }
         if fire {
-            self.clear_drops();
+            self.starling_clear_drops();
         }
     }
 
     /// Removes every dropped item.
-    fn clear_drops(&mut self) {
+    fn starling_clear_drops(&mut self) {
         let n = self.dropped.len();
         if n > 0 {
             let _ = self.as_console(|g| g.run_command_quietly("kill @e[type=minecraft:item]"));
         }
-        self.profile_say(format!("Clear Drop: {n} item dihapus."));
+        self.starling_profile_say(format!("Clear Drop: {n} item dihapus."));
     }
 
     /// `.rank`, `.profil` and `.cleardrop` from the chat. True when the line was one of them.
-    pub(super) fn profile_command(&mut self, message: &str) -> bool {
+    pub(super) fn starling_profile_command(&mut self, message: &str) -> bool {
         // Own world only: on a server the line goes to the server as it is.
         if self.remote.is_some() {
             return false;
@@ -160,13 +160,13 @@ impl Game<'_> {
                 if arg.is_empty() {
                     let text = format!("Rank: {}. Ganti dengan .rank NAMA", p.rank);
                     drop(p);
-                    self.profile_say(text);
+                    self.starling_profile_say(text);
                 } else {
                     p.rank = arg.replace('\n', " ").chars().take(20).collect();
                     save(&p);
                     let text = format!("Rank sekarang: {}", p.rank);
                     drop(p);
-                    self.profile_say(text);
+                    self.starling_profile_say(text);
                 }
             }
             ".profil" => {
@@ -175,12 +175,12 @@ impl Game<'_> {
                 save(&p);
                 let text = format!("Panel profil: {}", if p.panel { "tampil" } else { "sembunyi" });
                 drop(p);
-                self.profile_say(text);
+                self.starling_profile_say(text);
             }
             ".cleardrop" => {
                 if arg == "now" {
                     profile().ticks = CLEAR_TICKS;
-                    self.clear_drops();
+                    self.starling_clear_drops();
                 } else {
                     let mut p = profile();
                     p.clear = !p.clear;
@@ -191,7 +191,7 @@ impl Game<'_> {
                         if p.clear { "aktif (tiap 5 menit)" } else { "mati" }
                     );
                     drop(p);
-                    self.profile_say(text);
+                    self.starling_profile_say(text);
                 }
             }
             _ => return false,
@@ -200,7 +200,7 @@ impl Game<'_> {
     }
 
     /// The profile panel, top right.
-    pub(super) fn draw_profile(&self, batch: &mut HudBatch) {
+    pub(super) fn starling_draw_profile(&self, batch: &mut HudBatch) {
         // Own world only: a server draws its own panels.
         if self.remote.is_some() {
             return;

@@ -5448,7 +5448,7 @@ impl Game<'_> {
             });
             self.gui_layer("minecraft:scoreboard_sidebar", &mut batch, |g, batch| {
                 g.draw_scoreboard(batch);
-                g.draw_profile(batch);
+                g.starling_draw_profile(batch);
             });
             if subtitles != Subtitles::Hidden {
                 self.gui_layer("minecraft:subtitle_overlay", &mut batch, |g, batch| {

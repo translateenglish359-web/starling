@@ -1513,7 +1513,7 @@ impl Game<'_> {
             return;
         }
         // Profile panel and Clear Drop: `.rank`, `.profil`, `.cleardrop`.
-        if self.profile_command(&message) {
+        if self.starling_profile_command(&message) {
             return;
         }
         // Chest shop: `.shop` opens it, `.shop menu` is its settings.

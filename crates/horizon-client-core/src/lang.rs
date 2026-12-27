@@ -508,7 +508,15 @@ impl Language {
     /// override).
     pub fn load(sources: &[&dyn ResourceSource], code: &str) -> Self {
         let crate_files = CRATE_FILES.get().copied().unwrap_or_default();
-        Self::load_with(sources, code, crate_files)
+        let mut language = Self::load_with(sources, code, crate_files);
+        // The client's own words say Rex; the credits keep the project's name.
+        for (key, value) in &mut language.map {
+            let credit = key.contains("credit") || key.contains("attribution");
+            if key.contains("horizon") && !credit && value.contains("Horizon") {
+                *value = value.replace("Horizon", "Rex");
+            }
+        }
+        language
     }
 
     /// [`Language::load`] with these crates' lang files.

@@ -237,10 +237,18 @@ fn seg_dist(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
 fn icon_hit(icon: Icon, u: f32, v: f32) -> bool {
     match icon {
         Icon::HorizonLogo => {
-            let left_bar = seg_dist(u, v, 0.22, 0.16, 0.22, 0.84) <= 0.095;
-            let right_bar = seg_dist(u, v, 0.78, 0.16, 0.78, 0.84) <= 0.095;
-            let bridge = seg_dist(u, v, 0.22, 0.56, 0.78, 0.42) <= 0.088;
-            left_bar || right_bar || bridge
+            // The Rex "R": stem, two bars, the bowl and the leg.
+            [
+                (0.24, 0.16, 0.24, 0.84),
+                (0.24, 0.16, 0.62, 0.16),
+                (0.24, 0.52, 0.62, 0.52),
+                (0.62, 0.16, 0.76, 0.28),
+                (0.76, 0.28, 0.76, 0.40),
+                (0.76, 0.40, 0.62, 0.52),
+                (0.50, 0.54, 0.76, 0.84),
+            ]
+            .iter()
+            .any(|&(ax, ay, bx, by)| seg_dist(u, v, ax, ay, bx, by) <= 0.09)
         }
         Icon::ChevronDown => {
             seg_dist(u, v, 0.24, 0.38, 0.50, 0.64) <= 0.075

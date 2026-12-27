@@ -103,7 +103,10 @@ pub fn validate(
         if total > MAX_EXPANDED || kind == Kind::Mods && total > 64 << 20 {
             return Err("Expanded archive exceeds 512 MiB".into());
         }
-        pack |= raw == "pack.mcmeta";
+        pack |= raw == "pack.mcmeta"
+            || raw
+                .split_once('/')
+                .is_some_and(|(_, rest)| rest == "pack.mcmeta");
         native_shader |= raw == "horizon-shaders.toml";
         shader |= native_shader
             || raw.starts_with("shaders/")

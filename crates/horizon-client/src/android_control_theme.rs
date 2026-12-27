@@ -1068,13 +1068,32 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// The `R` mark, `h` high and centred on `(cx, cy)`.
+    pub fn rex_mark(&mut self, cx: f32, cy: f32, h: f32, color: u32) {
+        let (bar, width) = (h * 0.2, h * 0.68);
+        let (left, top) = (cx - width / 2.0, cy - h / 2.0);
+        let r = bar / 2.0;
+        self.rounded(left, top, bar, h, r, color);
+        self.rounded(left, top, width * 0.82, bar, r, color);
+        self.rounded(left, top + h * 0.42, width * 0.82, bar, r, color);
+        self.rounded(left + width - bar, top + h * 0.07, bar, h * 0.5, r, color);
+        let (x0, y0) = (left + width * 0.42, top + h * 0.52);
+        let (x1, y1) = (left + width - r, top + h - r);
+        for i in 0..=16 {
+            let t = i as f32 / 16.0;
+            let (x, y) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+            self.rounded(x - r, y - r, bar, bar, r, color);
+        }
+    }
+
     /// Draw the stylized two-tone Horizon `H` mark at `(x, y)` in `size x size` dp.
     pub fn horizon_logo(&mut self, x: f32, y: f32, size: f32) {
         let theme = active_theme();
         let primary = theme.accent;
         let shadow = color::with_alpha(theme.surface_selected, 0.92);
-        self.icon(Icon::HorizonLogo, x, y + 0.5, size, shadow);
-        self.icon(Icon::HorizonLogo, x, y, size, primary);
+        let (cx, cy) = (x + size / 2.0, y + size / 2.0);
+        self.rex_mark(cx, cy + 0.5, size * 0.92, shadow);
+        self.rex_mark(cx, cy, size * 0.92, primary);
     }
 
     pub fn m3_switch(&mut self, x: f32, y: f32, on: bool) {
@@ -1784,60 +1803,9 @@ impl<'a> Ui<'a> {
             color::with_alpha(theme.border_strong, 0.85 * a),
         );
 
-        let t_left = motion::ease_out_quint((elapsed / 0.42).clamp(0.0, 1.0));
-        let t_right = motion::ease_out_quint(((elapsed - 0.08).max(0.0) / 0.42).clamp(0.0, 1.0));
-        let t_bridge = motion::spring_spatial(((elapsed - 0.16).max(0.0) / 0.48).clamp(0.0, 1.0));
-
-        let bar_w = (size * 0.135).max(3.0);
-        let bar_h = (size * 0.56).max(10.0);
-        let bar_r = bar_w * 0.5;
-        let offset_x = size * 0.185;
-
-        // Left pillar sliding up into place
-        let left_slide = (1.0 - t_left) * (size * 0.24);
-        self.rounded(
-            cx - offset_x - bar_w * 0.5,
-            cy - bar_h * 0.5 + left_slide,
-            bar_w,
-            bar_h,
-            bar_r,
-            color::with_alpha(theme.text_primary, t_left * a),
-        );
-
-        // Right pillar sliding down into place
-        let right_slide = -(1.0 - t_right) * (size * 0.24);
-        self.rounded(
-            cx + offset_x - bar_w * 0.5,
-            cy - bar_h * 0.5 + right_slide,
-            bar_w,
-            bar_h,
-            bar_r,
-            color::with_alpha(theme.accent, t_right * a),
-        );
-
-        // Tilted horizon bridge sweeping across from left pillar to right pillar
-        if t_bridge > 0.02 {
-            let x0 = cx - offset_x;
-            let y0 = cy + size * 0.065;
-            let x1 = cx + offset_x;
-            let y1 = cy - size * 0.065;
-            let steps = 15usize;
-            let active_steps = ((steps as f32 * t_bridge).ceil() as usize).clamp(1, steps);
-            let dot_d = (bar_w * 0.92).max(2.5);
-            for i in 0..active_steps {
-                let f = i as f32 / (steps.saturating_sub(1).max(1) as f32);
-                let px = x0 + (x1 - x0) * f;
-                let py = y0 + (y1 - y0) * f;
-                self.rounded(
-                    px - dot_d * 0.5,
-                    py - dot_d * 0.5,
-                    dot_d,
-                    dot_d,
-                    dot_d * 0.5,
-                    color::with_alpha(theme.accent, t_bridge * a),
-                );
-            }
-        }
+        let t = motion::ease_out_quint((elapsed / 0.42).clamp(0.0, 1.0));
+        let slide = (1.0 - t) * (size * 0.24);
+        self.rex_mark(cx, cy + slide, size * 0.56, color::with_alpha(theme.accent, t * a));
     }
 
     /// Renders a clean, modern, minimal animated Horizon intro screen centered on the
@@ -1878,7 +1846,7 @@ impl<'a> Ui<'a> {
                 cx,
                 title_y,
                 color::with_alpha(theme.text_primary, title_t),
-                "STARLING",
+                "REX PREVIEW",
             );
             let sub_y = title_y + 32.0;
             self.text_centered(
@@ -1887,7 +1855,7 @@ impl<'a> Ui<'a> {
                 cx,
                 sub_y,
                 color::with_alpha(theme.text_muted, title_t * 0.9),
-                "RUST EDITION  •  ANDROID LAUNCHER",
+                "REX LAUNCHER",
             );
 
             // Real initialization progress indicator
@@ -1972,36 +1940,9 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     // Crisp vector H mark centered symmetrically above the wordmark
     let mark_s = (size * 0.62).clamp(28.0, 52.0);
     let mark_cy = (top - mark_s * 0.72).max(mark_s * 0.6);
-    let bar_w = (mark_s * 0.14).max(3.0);
-    let bar_h = (mark_s * 0.56).max(10.0);
-    let off_x = mark_s * 0.18;
-    let accent = active_theme().accent;
-    ui.rounded(
-        cx - off_x - bar_w * 0.5,
-        mark_cy - bar_h * 0.5,
-        bar_w,
-        bar_h,
-        bar_w * 0.5,
-        BOOT_TEXT,
-    );
-    ui.rounded(
-        cx + off_x - bar_w * 0.5,
-        mark_cy - bar_h * 0.5,
-        bar_w,
-        bar_h,
-        bar_w * 0.5,
-        accent,
-    );
-    ui.rounded(
-        cx - off_x,
-        mark_cy - bar_w * 0.45,
-        off_x * 2.0,
-        bar_w * 0.9,
-        bar_w * 0.45,
-        accent,
-    );
+    ui.rex_mark(cx, mark_cy, mark_s * 0.7, active_theme().accent);
 
-    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Starling");
+    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Rex Preview");
     let sub_y = top + size * 1.45 + small * 0.6;
     ui.text_centered(
         Face::Mono,

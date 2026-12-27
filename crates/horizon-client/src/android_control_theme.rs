@@ -1940,7 +1940,8 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     // Crisp vector H mark centered symmetrically above the wordmark
     let mark_s = (size * 0.62).clamp(28.0, 52.0);
     let mark_cy = (top - mark_s * 0.72).max(mark_s * 0.6);
-    ui.rex_mark(cx, mark_cy, mark_s * 0.7, active_theme().accent);
+    let accent = active_theme().accent;
+    ui.rex_mark(cx, mark_cy, mark_s * 0.7, accent);
 
     ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Rex Preview");
     let sub_y = top + size * 1.45 + small * 0.6;

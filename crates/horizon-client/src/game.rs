@@ -5162,6 +5162,7 @@ impl Game<'_> {
             self.draw_tutorial_toasts(&mut batch, false);
             self.draw_pack_toasts(&mut batch, false);
             self.draw_music_toast(&mut batch, false);
+            intro::draw(&self.gui.atlas, &mut batch);
             menus.finish(&mut batch);
             return batch;
         }
@@ -12280,6 +12281,134 @@ pub(crate) static BORDER: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 pub(crate) static BORDER_RADIUS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(8);
 // `.sound`: cave echo and sounds muffled behind blocks.
 pub(crate) static SOUND_PHYSICS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The start-up animation: night sky, the letters built from falling blocks, then the title.
+pub(crate) mod intro {
+    use horizon_client::hud::{HudAtlas, HudBatch};
+    use std::sync::Mutex;
+    use std::time::Instant;
+    use winit::event::{ElementState, TouchPhase, WindowEvent};
+
+    const LENGTH: f32 = 5.5;
+    /// When it first drew, and when a tap skipped it. It plays once a run.
+    static STATE: Mutex<(Option<Instant>, Option<Instant>)> = Mutex::new((None, None));
+    /// Each letter of REX, five wide and seven high, one row per number.
+    const LETTERS: [[u8; 7]; 3] = [
+        [30, 17, 17, 30, 20, 18, 17],
+        [31, 16, 16, 30, 16, 16, 31],
+        [17, 17, 10, 4, 10, 17, 17],
+    ];
+
+    /// Takes the taps while it plays (and just after one skips it), so that none
+    /// reaches the buttons behind.
+    pub(crate) fn swallow(event: &WindowEvent) -> bool {
+        let press = match event {
+            WindowEvent::Touch(t) => t.phase == TouchPhase::Started,
+            WindowEvent::MouseInput { state, .. } => *state == ElementState::Pressed,
+            _ => return false,
+        };
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(start) = s.0 else {
+            return false;
+        };
+        if let Some(skipped) = s.1 {
+            return skipped.elapsed().as_secs_f32() < 0.4;
+        }
+        if start.elapsed().as_secs_f32() >= LENGTH {
+            return false;
+        }
+        if press {
+            s.1 = Some(Instant::now());
+        }
+        true
+    }
+
+    fn fade(color: u32, alpha: f32) -> u32 {
+        let a = ((color >> 24) as f32 * alpha.clamp(0.0, 1.0)) as u32;
+        (color & 0x00FF_FFFF) | (a << 24)
+    }
+
+    pub(crate) fn draw(atlas: &HudAtlas, batch: &mut HudBatch) {
+        let t = {
+            let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+            if s.1.is_some() {
+                return;
+            }
+            s.0.get_or_insert_with(Instant::now).elapsed().as_secs_f32()
+        };
+        if t >= LENGTH {
+            return;
+        }
+        let (w, h) = (batch.width, batch.height);
+        // Everything fades away at the end, onto the title.
+        let out = (LENGTH - t) / 0.8;
+        batch.fill_gradient(
+            atlas,
+            (0.0, 0.0, w, h),
+            fade(0xFF07_0B1F, out),
+            fade(0xFF2A_2158, out),
+        );
+        for i in 0..70u32 {
+            let x = (i.wrapping_mul(7919) % 1000) as f32 / 1000.0 * w;
+            let y = (i.wrapping_mul(3571) % 1000) as f32 / 1000.0 * h * 0.75;
+            let twinkle = 0.55 + 0.45 * (t * 3.0 + i as f32).sin();
+            let size = if i % 9 == 0 { 2.0 } else { 1.0 };
+            batch.fill(atlas, x, y, size, size, fade(0xFFFF_FFFF, twinkle * out));
+        }
+        let cell = (w * 0.86 / 17.0).min(h * 0.34 / 7.0);
+        // A strip of grass along the bottom.
+        let mut x = 0.0;
+        while x < w {
+            batch.fill(atlas, x, h - cell * 2.0, cell, cell * 2.0, fade(0xFF5B_3D29, out));
+            batch.fill(atlas, x, h - cell * 2.0, cell - 0.5, cell * 0.5, fade(0xFF5F_A63A, out));
+            x += cell;
+        }
+        let left = (w - cell * 17.0) / 2.0;
+        let top = h * 0.42 - cell * 3.5;
+        for (letter, rows) in LETTERS.iter().enumerate() {
+            for (row, bits) in rows.iter().enumerate() {
+                for column in 0..5 {
+                    if bits & (16 >> column) == 0 {
+                        continue;
+                    }
+                    // Lower rows land first, left letters before right ones.
+                    let delay = 0.3 + letter as f32 * 0.16 + (6 - row) as f32 * 0.09
+                        + column as f32 * 0.025;
+                    let p = ((t - delay) / 0.55).clamp(0.0, 1.0);
+                    if p <= 0.0 {
+                        continue;
+                    }
+                    let fall = (1.0 - p * p) * (top + cell * 10.0);
+                    let x = left + (letter * 6 + column) as f32 * cell;
+                    let y = top + row as f32 * cell - fall;
+                    batch.fill(atlas, x, y, cell, cell, fade(0xFF2E_1C12, out));
+                    let s = cell * 0.9;
+                    batch.fill(atlas, x, y, s, s, fade(0xFF8A_5A38, out));
+                    batch.fill(atlas, x, y, s, s * 0.35, fade(0xFF6F_C244, out));
+                }
+            }
+        }
+        // A flash as the last block lands.
+        if t > 2.6 {
+            let flash = 1.0 - (t - 2.6) / 0.5;
+            if flash > 0.0 {
+                batch.fill(atlas, 0.0, 0.0, w, h, fade(0xC0FF_FFFF, flash * out));
+            }
+        }
+        let shown = ((t - 2.9) / 0.6).clamp(0.0, 1.0) * out.clamp(0.0, 1.0);
+        // The font draws near-zero alpha as solid, so leave the faintest out.
+        if shown > 0.05 {
+            let line = "REX LAUNCHER";
+            let x = (w - HudBatch::text_width(atlas, line)) / 2.0;
+            batch.text(atlas, line, x, top + cell * 9.0, fade(0xFFFF_E066, shown), true);
+        }
+        if t > 1.0 && out > 0.2 {
+            let hint = "Ketuk untuk lewati";
+            let x = (w - HudBatch::text_width(atlas, hint)) / 2.0;
+            batch.text(atlas, hint, x, h - cell * 2.0 - 14.0, fade(0xA0FF_FFFF, out), false);
+        }
+    }
+}
+
 /// How far the body and the camera go down while sitting.
 pub(crate) const SIT_DROP: f64 = 0.6;
 pub(crate) static FREELOOK_ANGLES: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 0.0));

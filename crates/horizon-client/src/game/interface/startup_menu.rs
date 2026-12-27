@@ -1773,6 +1773,7 @@ impl Loading {
                 self.settings.file.bool("hideServerAddress"),
                 &mut |_, _| {},
             );
+            crate::game::intro::draw(&gui.atlas, batch);
         }
         if let Some(focus) = self.menu.key_focus
             && self.menu.pending.is_none()

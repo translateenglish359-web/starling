@@ -2170,10 +2170,10 @@ impl Launcher {
         }
         crate::ha_launcher::documents::draw_ui(&mut ui);
         if !self.anim.intro_done {
-            if self.anim.intro_elapsed >= 1.55 {
+            if self.anim.intro_elapsed >= 2.2 {
                 self.anim.intro_done = true;
             } else {
-                ui.draw_horizon_intro(self.anim.intro_elapsed, 1.0, "");
+                rex_intro(&mut ui, self.anim.intro_elapsed, w, h);
                 self.targets.clear();
                 self.list_targets.clear();
                 self.targets.push(([0.0, 0.0, w, h], Action::SkipIntro));
@@ -7501,5 +7501,52 @@ fn mascot_sound(taps: u32) -> String {
         format!("geli{}.mp3", n % 4 + 1)
     } else {
         format!("suara{}.mp3", n % 9 + 1)
+    }
+}
+
+/// The opening: a dark screen with the name, a slash of light across it, then the two halves
+/// slide apart to show the launcher, already drawn behind them.
+fn rex_intro(ui: &mut Ui, t: f32, w: f32, h: f32) {
+    use crate::ha_launcher::client::hud::rgba;
+    let dark = rgba(5, 9, 18, 255);
+    // Where the cut is at height `y`: from the upper right to the lower left.
+    let cut = |y: f32| w * 0.68 - y / h.max(1.0) * w * 0.36;
+    let open = ((t - 1.2) / 1.0).clamp(0.0, 1.0);
+    let away = open * open * (3.0 - 2.0 * open) * w;
+    let strip = 3.0;
+    let mut y = 0.0;
+    while y < h {
+        let x = cut(y + strip / 2.0);
+        ui.fill(-away, y, x, strip, dark);
+        ui.fill(x + away, y, w - x, strip, dark);
+        y += strip;
+    }
+    if t < 1.35 {
+        let fade = ((t / 0.4).min((1.35 - t) / 0.2)).clamp(0.0, 1.0);
+        let name = "REX LAUNCHER";
+        let tw = ui.measure(Face::SemiBold, 30.0, name);
+        let ink = rgba(240, 250, 255, (fade * 255.0) as u8);
+        if fade > 0.05 {
+            ui.text(Face::SemiBold, 30.0, (w - tw) / 2.0, h / 2.0 - 20.0, ink, name);
+        }
+    }
+    // The blade: it runs down the cut, flashes, and fades as the halves leave.
+    let run = ((t - 0.6) / 0.45).clamp(0.0, 1.0);
+    if run > 0.0 && open < 0.6 {
+        let glow = 1.0 - open / 0.6;
+        let end = h * run;
+        let mut y = 0.0;
+        while y < end {
+            let x = cut(y);
+            for (half, alpha) in [(14.0, 45.0), (6.0, 110.0), (1.5, 255.0)] {
+                let color = if half < 2.0 {
+                    rgba(235, 255, 255, (alpha * glow) as u8)
+                } else {
+                    rgba(34, 199, 240, (alpha * glow) as u8)
+                };
+                ui.fill(x - half, y, half * 2.0, strip, color);
+            }
+            y += strip;
+        }
     }
 }

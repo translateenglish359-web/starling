@@ -6872,8 +6872,10 @@ impl Launcher {
             }
             Some(Action::Mascot) => {
                 MASCOT_TAP.with(|t| t.set(Some(std::time::Instant::now())));
-                crate::ha_launcher::platform::play_sound("maskot.mp3");
                 MASCOT_TAPS.with(|n| n.set(n.get().wrapping_add(1)));
+                // The sound that belongs to the words now in the bubble.
+                let file = mascot_sound(MASCOT_TAPS.with(|n| n.get()));
+                crate::ha_launcher::platform::play_sound(&file);
                 MESSAGE.with(|m| *m.borrow_mut() = None);
             }
             Some(Action::ShopTheme(i)) => shop_tap(usize::from(i)),
@@ -7489,4 +7491,15 @@ thread_local! {
 /// Puts words in the mascot's bubble for a few seconds.
 fn say(text: String) {
     MESSAGE.with(|m| *m.borrow_mut() = Some((std::time::Instant::now(), text)));
+}
+
+/// `suara1.mp3` to `suara9.mp3` go with the greetings, `geli1.mp3` to `geli4.mp3` with the
+/// complaints, in the order of `mascot_line`.
+fn mascot_sound(taps: u32) -> String {
+    let n = taps.saturating_sub(1) as usize;
+    if taps % 14 > 9 {
+        format!("geli{}.mp3", n % 4 + 1)
+    } else {
+        format!("suara{}.mp3", n % 9 + 1)
+    }
 }

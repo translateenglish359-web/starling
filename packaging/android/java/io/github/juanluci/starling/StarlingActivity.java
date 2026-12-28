@@ -560,6 +560,119 @@ public class StarlingActivity extends NativeActivity {
         });
     }
 
+    /** The opening plays once a run. */
+    private boolean opened;
+
+    /**
+     * A full-screen window over the launcher while it loads: the name, a slash of light, then
+     * the two halves slide apart. It is a window of its own, as the native surface covers any
+     * view of the activity.
+     */
+    public void rexOpening() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (opened || isFinishing()) {
+                    return;
+                }
+                opened = true;
+                final android.app.Dialog cover = new android.app.Dialog(StarlingActivity.this,
+                        android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+                cover.setContentView(new SlashView(StarlingActivity.this, cover));
+                android.view.Window window = cover.getWindow();
+                window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                if (Build.VERSION.SDK_INT >= 28) {
+                    WindowManager.LayoutParams attributes = window.getAttributes();
+                    attributes.layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    window.setAttributes(attributes);
+                }
+                window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.MATCH_PARENT);
+                cover.show();
+            }
+        });
+    }
+
+    private static final class SlashView extends android.view.View {
+        private final android.app.Dialog cover;
+        private final android.graphics.Paint paint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        private long start;
+        private boolean done;
+
+        SlashView(Context context, android.app.Dialog cover) {
+            super(context);
+            this.cover = cover;
+        }
+
+        /** One half of the cover: everything on one side of the cut, pushed `away`. */
+        private void half(android.graphics.Canvas canvas, float edge, float away) {
+            float w = getWidth(), h = getHeight();
+            path.reset();
+            path.moveTo(edge + away, 0);
+            path.lineTo(w * 0.68f + away, 0);
+            path.lineTo(w * 0.32f + away, h);
+            path.lineTo(edge + away, h);
+            path.close();
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(0xFF050912);
+            canvas.drawPath(path, paint);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            if (start == 0) {
+                start = android.os.SystemClock.uptimeMillis();
+            }
+            float t = (android.os.SystemClock.uptimeMillis() - start) / 1000f;
+            float w = getWidth(), h = getHeight();
+            float open = Math.max(0f, Math.min(1f, (t - 1.6f) / 0.8f));
+            float away = open * open * (3 - 2 * open) * w;
+            half(canvas, 0, -away);
+            half(canvas, w, away);
+            if (open == 0) {
+                paint.setColor(0xFFF0FAFF);
+                paint.setAlpha((int) (255 * Math.min(1f, t / 0.4f)));
+                paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                paint.setTextSize(h * 0.09f);
+                canvas.drawText("REX LAUNCHER", w / 2, h / 2, paint);
+            }
+            float run = Math.max(0f, Math.min(1f, (t - 0.9f) / 0.5f));
+            if (run > 0 && open < 0.6f) {
+                float glow = 1 - open / 0.6f;
+                float x0 = w * 0.68f, x1 = x0 - w * 0.36f * run;
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                float[] widths = {h * 0.05f, h * 0.022f, h * 0.006f};
+                int[] colors = {0x22C7F0, 0x22C7F0, 0xEBFFFF};
+                int[] alphas = {50, 120, 255};
+                for (int i = 0; i < 3; i++) {
+                    paint.setStrokeWidth(widths[i]);
+                    paint.setColor(0xFF000000 | colors[i]);
+                    paint.setAlpha((int) (alphas[i] * glow));
+                    canvas.drawLine(x0, 0, x1, h * run, paint);
+                }
+            }
+            if (t < 2.4f) {
+                postInvalidateOnAnimation();
+            } else if (!done) {
+                done = true;
+                post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (cover.isShowing()) {
+                            cover.dismiss();
+                        }
+                    }
+                });
+            }
+        }
+    }
+
     /** The game drew its first frame: let the window show. */
     public void firstFrame() {
         StartupRecovery.shown(this);

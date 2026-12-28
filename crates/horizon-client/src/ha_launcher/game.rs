@@ -74,6 +74,8 @@ impl Renderer {
         }
         if !self.shown {
             self.shown = true;
+            // The cover goes up first, so the window never shows half loaded.
+            crate::android::rex_opening();
             crate::android::first_frame_shown();
         }
         Ok(true)

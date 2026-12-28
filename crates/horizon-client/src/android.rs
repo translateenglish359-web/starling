@@ -479,6 +479,14 @@ pub fn open_file_access_settings() {
     });
 }
 
+/// The launcher's opening: a cover over the window that is cut in two once it has loaded.
+pub fn rex_opening() {
+    with_activity(|env, activity| {
+        env.call_method(activity, "rexOpening", "()V", &[])
+            .map(drop)
+    });
+}
+
 /// The game drew its first frame: the activity lets its window show, and the system's
 /// starting window (the app icon) goes.
 pub fn first_frame_shown() {

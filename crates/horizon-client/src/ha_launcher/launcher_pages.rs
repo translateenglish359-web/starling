@@ -123,7 +123,7 @@ impl Default for AnimState {
             theme_pulse: 1.0,
             intro_start: Some(std::time::Instant::now()),
             intro_elapsed: 0.0,
-            intro_done: false,
+            intro_done: true,
         }
     }
 }

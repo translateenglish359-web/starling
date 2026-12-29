@@ -427,6 +427,12 @@ impl Game<'_> {
         } else {
             COLUMNS.0
         });
+        // An open recipe needs its full width: it may lie over the window.
+        let columns = if recipes && self.panel.recipes.is_some() {
+            columns.max(7)
+        } else {
+            columns
+        };
         if columns < COLUMNS.1 {
             return None;
         }
@@ -652,6 +658,10 @@ impl Game<'_> {
         let layout = self.browser_layout(batch)?;
         let cursor = self.cursor;
         if self.panel.recipes.is_some() {
+            // A solid back, so the window under an overlapping recipe doesn't show through.
+            let [x, y, w, h] = layout.area;
+            let (atlas, back) = (&self.gui.atlas, rgba(20, 20, 24, 245));
+            batch.fill(atlas, x - 3.0, y, w + 6.0, h, back);
             self.draw_browser_recipes(batch, &layout);
         } else {
             self.draw_browser_items(batch, &layout);

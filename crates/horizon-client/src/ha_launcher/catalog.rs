@@ -863,7 +863,6 @@ impl Catalog {
         let settings =
             crate::ha_launcher::client::settings::Settings::load(&game.join("options.txt"));
         self.local.clear();
-        horizon_client::import::unwrap_nested_packs(&game.join("resourcepacks"));
         for kind in crate::ha_launcher::client::content_files::Kind::ALL {
             let dir = game.join(kind.folder());
             if std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink()) {

@@ -6,6 +6,8 @@
 //! the player clicked, typed, and which keys went down over an item
 //! (`native_panel_event`). With no mod showing a panel, each hook here
 //! returns after one check.
+use crate::game::native_hooks::{NativeRecipeLayout, NativeRecipeResult, NativeRecipeView};
+use horizon_client::crafting::Recipe;
 use super::{
     Game, Screen, native_hooks::PanelEvent as BrowserEvent, native_panel_recipes::RecipePage,
 };
@@ -336,6 +338,11 @@ impl Game<'_> {
         if !matches!(self.screen, Screen::Inventory | Screen::Creative) || self.title.is_some() {
             return None;
         }
+        if self.panel.native.is_none()
+            && crate::game::ITEM_LIST.load(std::sync::atomic::Ordering::Relaxed)
+        {
+            self.rex_items_show("");
+        }
         let disabled = &self.settings.mods.disabled;
         let Some(shown) = self.panel.shown(|id| !disabled.contains(id)) else {
             self.panel.of = None;
@@ -372,6 +379,9 @@ impl Game<'_> {
     /// The player did `event` on `owner`'s panel.
     pub(super) fn panel_event(&mut self, owner: &Owner, event: BrowserEvent) {
         let Owner::Native(id) = owner;
+        if id == "recipes" && self.rex_items_event(&event) {
+            return;
+        }
         self.native_panel_event(id, &event);
     }
     /// The panel's parts: right of the window, from the top of the screen to
@@ -966,6 +976,185 @@ pub(super) fn browser_stack(
         damage,
         extra,
     })
+}
+
+thread_local! {
+    /// The names listed now, so a click's index can be told apart.
+    static LISTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn rex_stack(name: &str, count: u32) -> Option<BrowserStack> {
+    Some(BrowserStack {
+        item: mod_api::__private::item_key(name)?,
+        count: count.max(1),
+        components: String::new(),
+    })
+}
+
+fn rex_slot(ingredient: &horizon_client::crafting::Ingredient) -> Vec<BrowserStack> {
+    ingredient
+        .order
+        .iter()
+        .filter_map(|name| rex_stack(name, 1))
+        .collect()
+}
+
+fn rex_view(
+    layout: NativeRecipeLayout,
+    width: usize,
+    height: usize,
+    slots: Vec<Vec<BrowserStack>>,
+    result: BrowserStack,
+) -> NativeRecipeView {
+    NativeRecipeView {
+        layout,
+        width: width as u32,
+        height: height as u32,
+        slots,
+        results: vec![NativeRecipeResult {
+            stacks: vec![result],
+            chance: None,
+        }],
+        fluid_inputs: Vec::new(),
+        fluid_outputs: Vec::new(),
+        note: String::new(),
+        action: None,
+    }
+}
+
+/// The game's own item list and recipes (crafting and furnaces), on the viewer's panel.
+impl Game<'_> {
+    pub(crate) fn rex_items_toggle(&mut self, on: bool) {
+        if !on {
+            self.panel.native = None;
+            self.panel.of = None;
+            self.panel.recipes = None;
+            self.panel.stacks.clear();
+        }
+    }
+
+    /// Lists every item a crafting or furnace recipe names, filtered by `query`.
+    fn rex_items_show(&mut self, query: &str) {
+        let mut names = std::collections::BTreeSet::new();
+        let recipes = self.res.recipes();
+        for (_, recipe) in &recipes.crafting {
+            match recipe {
+                Recipe::Shaped { cells, result, .. } => {
+                    names.extend(result.item.iter().map(|i| i.to_string()));
+                    names.extend(cells.iter().flatten().flat_map(|c| c.order.clone()));
+                }
+                Recipe::Shapeless {
+                    ingredients,
+                    result,
+                } => {
+                    names.extend(result.item.iter().map(|i| i.to_string()));
+                    names.extend(ingredients.iter().flat_map(|c| c.order.clone()));
+                }
+                _ => {}
+            }
+        }
+        for c in &recipes.cooking {
+            names.insert(c.result.item.to_string());
+            names.extend(c.ingredient.order.clone());
+        }
+        let query = query.trim().to_lowercase().replace(' ', "_");
+        let (names, stacks): (Vec<String>, Vec<BrowserStack>) = names
+            .into_iter()
+            .filter(|n| n.contains(&query))
+            .filter_map(|n| rex_stack(&n, 1).map(|s| (n, s)))
+            .unzip();
+        LISTED.with(|l| *l.borrow_mut() = names);
+        self.panel.show_items("recipes", stacks);
+    }
+
+    /// The recipes that make `name`, or, for `uses`, the ones that take it.
+    fn rex_recipes(&mut self, name: &str, uses: bool) {
+        let mut views = Vec::new();
+        let recipes = self.res.recipes();
+        let takes = |c: &horizon_client::crafting::Ingredient| c.items.contains(name);
+        for (_, recipe) in &recipes.crafting {
+            let (width, height, inputs, result): (usize, usize, Vec<_>, _) = match recipe {
+                Recipe::Shaped {
+                    width,
+                    height,
+                    cells,
+                    result,
+                } => (*width, *height, cells.iter().map(Option::as_ref).collect(), result),
+                Recipe::Shapeless {
+                    ingredients,
+                    result,
+                } => {
+                    let side = if ingredients.len() > 4 { 3 } else { 2 };
+                    (side, side, ingredients.iter().map(Some).collect(), result)
+                }
+                _ => continue,
+            };
+            let Some(made) = result.item.as_deref() else {
+                continue;
+            };
+            let wanted = if uses {
+                inputs.iter().flatten().any(|c| takes(c))
+            } else {
+                made == name
+            };
+            if !wanted {
+                continue;
+            }
+            let Some(out) = rex_stack(made, result.count) else {
+                continue;
+            };
+            let slots = inputs
+                .iter()
+                .map(|c| c.map(rex_slot).unwrap_or_default())
+                .collect();
+            views.push(rex_view(NativeRecipeLayout::Grid, width, height, slots, out));
+        }
+        for c in &recipes.cooking {
+            let made = c.result.item.to_string();
+            let wanted = if uses {
+                takes(&c.ingredient)
+            } else {
+                made == name
+            };
+            if wanted && let Some(out) = rex_stack(&made, 1) {
+                let slots = vec![rex_slot(&c.ingredient)];
+                views.push(rex_view(NativeRecipeLayout::Cooking, 1, 1, slots, out));
+            }
+        }
+        // Nothing to show: the list stays as it is.
+        let short = name.trim_start_matches("minecraft:").replace('_', " ");
+        let title = if uses {
+            format!("Dipakai untuk: {short}")
+        } else {
+            format!("Resep: {short}")
+        };
+        if let Some(page) = RecipePage::new(&title, Vec::new(), 0, views) {
+            self.panel.show_recipes("recipes", Some(page));
+        }
+    }
+
+    /// What the player did on the list; false when it isn't ours to answer.
+    fn rex_items_event(&mut self, event: &BrowserEvent) -> bool {
+        if !crate::game::ITEM_LIST.load(std::sync::atomic::Ordering::Relaxed) {
+            return false;
+        }
+        match event {
+            BrowserEvent::Search(query) => self.rex_items_show(query),
+            BrowserEvent::Clicked { index, right } => {
+                let name = LISTED.with(|l| l.borrow().get(*index as usize).cloned());
+                if let Some(name) = name {
+                    self.rex_recipes(&name, *right);
+                }
+            }
+            BrowserEvent::SlotClicked { stack, right, .. } => {
+                let name = mod_api::__private::item_key_id(stack.item);
+                self.rex_recipes(&name, *right);
+            }
+            BrowserEvent::Back => self.panel.show_recipes("recipes", None),
+            _ => {}
+        }
+        true
+    }
 }
 
 #[cfg(test)]

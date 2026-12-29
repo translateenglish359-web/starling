@@ -1444,6 +1444,20 @@ impl Game<'_> {
                 return;
             }
         }
+        // `.jei on`, `.jei off`: the item list beside the inventory.
+        if matches!(message.as_str(), ".jei" | ".jei on" | ".jei off") {
+            use std::sync::atomic::Ordering::Relaxed;
+            let on = match message.as_str() {
+                ".jei on" => true,
+                ".jei off" => false,
+                _ => !crate::game::ITEM_LIST.load(Relaxed),
+            };
+            crate::game::ITEM_LIST.store(on, Relaxed);
+            self.rex_items_toggle(on);
+            let state = if on { "ON" } else { "OFF" };
+            self.system_message(Text::literal(format!("Daftar item: {state}")));
+            return;
+        }
         // `.sit`: sit down where the player stands; again, sneak, jump or walk to get up.
         if message == ".sit" {
             use std::sync::atomic::Ordering::Relaxed;

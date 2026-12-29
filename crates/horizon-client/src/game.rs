@@ -12409,6 +12409,8 @@ pub(crate) mod intro {
     }
 }
 
+// `.jei`: the item list and recipes beside the inventory.
+pub(crate) static ITEM_LIST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 /// How far the body and the camera go down while sitting.
 pub(crate) const SIT_DROP: f64 = 0.6;
 pub(crate) static FREELOOK_ANGLES: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 0.0));

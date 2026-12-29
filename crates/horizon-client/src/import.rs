@@ -150,66 +150,6 @@ fn marker_prefix(names: &[String], marker: &str) -> Option<String> {
     })
 }
 
-/// Zipped packs do not load on every phone, folders do: unpack each into a folder beside it, and keep the zip as `<name>.zip.asli`.
-/// It runs on its own thread, one at a time: a big pack takes long, and the screen
-/// must keep answering. The new folder shows the next time the list is opened.
-pub fn unwrap_nested_packs(dir: &Path) {
-    static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    use std::sync::atomic::Ordering::SeqCst;
-    if BUSY.swap(true, SeqCst) {
-        return;
-    }
-    let dir = dir.to_path_buf();
-    std::thread::spawn(move || {
-        unpack_packs(&dir);
-        BUSY.store(false, SeqCst);
-    });
-}
-
-fn unpack_packs(dir: &Path) {
-    // Halves left by an unpacking that was cut off.
-    for path in fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
-        if path.is_dir() && path.extension().is_some_and(|e| e == "part") {
-            let _ = fs::remove_dir_all(&path);
-        }
-    }
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for path in entries.flatten().map(|e| e.path()) {
-        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
-            continue;
-        }
-        let Some(names) = File::open(&path)
-            .ok()
-            .and_then(|f| zip::ZipArchive::new(f).ok())
-            .map(|a| {
-                a.file_names()
-                    .filter_map(|n| n.ok().map(|n| n.into_owned()))
-                    .collect::<Vec<_>>()
-            })
-        else {
-            continue;
-        };
-        let Some(prefix) = marker_prefix(&names, "pack.mcmeta") else {
-            continue;
-        };
-        let stem = path
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let to = unique(dir, &safe_name(&stem), "");
-        match extract_into(&path, &prefix, &to, &[]) {
-            Ok(()) => {
-                if let Err(e) = fs::rename(&path, sibling(&path, ".asli")) {
-                    log::warn!("could not set aside {}: {e}", path.display());
-                }
-            }
-            Err(e) => log::warn!("could not unpack {}: {e}", path.display()),
-        }
-    }
-}
-
 /// Where imports go: the game folder, and the prepared resources' folder.
 #[derive(Clone, Debug)]
 pub struct Places {

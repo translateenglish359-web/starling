@@ -149,7 +149,6 @@ fn vanilla_info(vanilla: &Path) -> PackInfo {
 /// Packs the Resource Packs screen lists: folder and built-in packs, then any
 /// active downloaded server (or world) packs, then vanilla.
 pub(super) fn pack_infos(vanilla: &Path, server: &[Pack], additional: &[Pack]) -> Vec<PackInfo> {
-    horizon_client::import::unwrap_nested_packs(&packs_dir());
     let mut infos: Vec<PackInfo> = packs::discover(vanilla, &packs_dir())
         .iter()
         .map(info)

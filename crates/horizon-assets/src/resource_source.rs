@@ -326,7 +326,22 @@ impl ResourceSource {
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub fn archive(path: &Path) -> io::Result<Self> {
-        Ok(Self::opened_archive(Zip::open(path)?))
+        let zip = Zip::open(path)?;
+        // A pack zipped together with its folder is read from inside that folder.
+        let inside = (!zip.contains("pack.mcmeta")
+            && !zip.names().any(|n| n.starts_with("assets/")))
+        .then(|| {
+            zip.names()
+                .filter_map(|n| n.strip_suffix("/pack.mcmeta"))
+                .find(|folder| !folder.contains('/'))
+                .map(str::to_owned)
+        })
+        .flatten();
+        let source = Self::opened_archive(zip);
+        match inside {
+            Some(folder) => source.subdirectory(&folder),
+            None => Ok(source),
+        }
     }
     /// Share an archive that was already opened while discovering its metadata.
     #[cfg(not(target_arch = "wasm32"))]

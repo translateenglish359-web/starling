@@ -693,7 +693,11 @@ pub(crate) fn folder_with(
             } else {
                 return None;
             };
-            pack_for(format!("file/{name}"), Text::literal(name), source, format)
+            let pack = pack_for(format!("file/{name}"), Text::literal(&name), source, format);
+            if pack.is_none() {
+                log::warn!("resource pack '{name}' has no readable pack.mcmeta");
+            }
+            pack
         })
         .collect();
     user.sort_by(|a, b| a.id.cmp(&b.id));

@@ -1147,8 +1147,9 @@ impl Game<'_> {
                 }
             }
             BrowserEvent::SlotClicked { stack, right, .. } => {
-                let name = mod_api::__private::item_key_id(stack.item);
-                self.rex_recipes(&name, *right);
+                if let Some(name) = mod_api::__private::item_key_id(stack.item) {
+                    self.rex_recipes(name, *right);
+                }
             }
             BrowserEvent::Back => self.panel.show_recipes("recipes", None),
             _ => {}

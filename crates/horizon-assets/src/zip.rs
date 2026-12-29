@@ -22,7 +22,8 @@ use zip::{CompressionMethod, ZipArchive};
 const MAX_ENTRY: usize = 128 << 20;
 /// The most every entry inflates to together, once per archive: per-entry
 /// limits still let a bomb spend its budget one 128 MiB entry at a time.
-const MAX_TOTAL: usize = 4 << 30;
+/// 64 bits: on a 32-bit phone `4 << 30` as a `usize` is 0, and no entry could be read.
+const MAX_TOTAL: u64 = 4 << 30;
 
 use crate::resource_source::metadata_fingerprint;
 
@@ -191,7 +192,7 @@ impl Zip {
             entries,
             folders,
             len,
-            budget: AtomicU64::new(MAX_TOTAL as u64),
+            budget: AtomicU64::new(MAX_TOTAL),
         })
     }
     /// The central directory on, as read at opening: every entry's name, sizes

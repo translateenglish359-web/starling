@@ -1007,7 +1007,7 @@ impl<'a> Ui<'a> {
     /// A filled rectangle with rounded corners.
     pub fn rounded(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: u32) {
         // Buttons are bubbles: fully round ends, and a shine on the cyan ones.
-        let button = radius >= 4.0 && (24.0..=72.0).contains(&h);
+        let button = radius >= 4.0 && (24.0..=42.0).contains(&h);
         let radius = if button { h / 2.0 } else { radius };
         self.rounded_plain(x, y, w, h, radius, color);
         if button && color == active_theme().accent {

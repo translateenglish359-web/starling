@@ -1952,18 +1952,6 @@ impl Launcher {
                     &fitted,
                 );
             }
-            if page == Page::Settings
-                && self.catalog.settings_category == SettingsCategory::Overview
-            {
-                button(
-                    &mut ui,
-                    &mut self.targets,
-                    [w - 118.0, h - 38.0, 92.0, 28.0],
-                    "GitHub",
-                    Action::Repository,
-                    false,
-                );
-            }
         }
 
         // Material You 3 Project Detail Modal (Versions, Modrinth Description, Gallery Screenshots)
@@ -3793,105 +3781,68 @@ impl Launcher {
                 "Settings",
             );
 
-            let cards: [(Icon, &str, &str, Action); 6] = [
+            // Six tiles in three columns: a round icon over a centred name.
+            let tiles: [(Icon, &str, &str, Action); 6] = [
                 (
                     Icon::Monitor,
-                    "Video Settings",
-                    "Rendering, resolution and performance",
+                    "Grafik",
+                    "Tampilan dan performa",
                     Action::SettingsCat(SettingsCategory::Video),
                 ),
                 (
                     Icon::Gear,
-                    "Launcher Settings",
-                    "Theme customization, profiles, DPI scale & preferences",
+                    "Launcher",
+                    "Skala dan profil",
                     Action::SettingsCat(SettingsCategory::Launcher),
                 ),
                 (
                     Icon::Gamepad,
-                    "Controls",
-                    "HUD touch layout, buttons, sensitivity and profiles",
+                    "Kontrol",
+                    "Tombol sentuh",
                     Action::SettingsCat(SettingsCategory::Controls),
                 ),
                 (
                     Icon::Flask,
-                    "Experimental Stuff",
-                    "Unstable features. We put the weird shit here.",
+                    "Eksperimen",
+                    "Fitur uji coba",
                     Action::SettingsCat(SettingsCategory::Experimental),
                 ),
                 (
                     Icon::Terminal,
-                    "Diagnostics",
-                    "Logs, device info and troubleshooting",
+                    "Diagnosa",
+                    "Log dan info HP",
                     Action::SettingsCat(SettingsCategory::Diagnostics),
                 ),
-                (
-                    Icon::MicrosoftGrid,
-                    "Account",
-                    "Microsoft and Xbox sign-in",
-                    Action::Account,
-                ),
+                (Icon::MicrosoftGrid, "Akun", "Masuk akun", Action::Account),
             ];
-
-            let grid_top = 98.0 + slide_y;
-            let gap_x = 14.0;
-            let gap_y = 12.0;
-            let cols = if compact { 1 } else { 2 };
-            let card_w = if cols == 2 {
-                (content_w - gap_x) * 0.5
-            } else {
-                content_w
-            };
-            let card_h = ((h - grid_top - 52.0 - gap_y * 2.0) / 3.0).clamp(68.0, 92.0);
-
-            for (idx, (icon, title, subtitle, action)) in cards.into_iter().enumerate() {
-                let col = idx % cols;
-                let row = idx / cols;
-                let cx = content_x + col as f32 * (card_w + gap_x);
-                let cy = grid_top + row as f32 * (card_h + gap_y);
-                let rect = [cx, cy, card_w, card_h];
-
-                ui.rounded(cx, cy, card_w, card_h, 16.0, my3_card_bg());
-                ui.border(cx, cy, card_w, card_h, 16.0, my3_card_border());
-
-                // Left vector icon + vertical divider line matching 45062.jpg
-                let icon_size = 20.0;
-                ui.icon(
-                    icon,
-                    cx + 20.0,
-                    cy + (card_h - icon_size) * 0.5,
-                    icon_size,
-                    my3_accent(),
-                );
-                ui.rounded(
-                    cx + 54.0,
-                    cy + card_h * 0.26,
-                    1.5,
-                    card_h * 0.48,
-                    0.75,
-                    my3_border(),
-                );
-
-                let text_x = cx + 68.0;
-                let text_max = (card_w - 82.0).max(60.0);
-                let fitted_title = ui.fit_text(Face::SemiBold, 15.5, title, text_max);
-                let fitted_sub = ui.fit_text(Face::Regular, 12.5, subtitle, text_max);
-                let text_block_y = cy + (card_h - 40.0) * 0.5;
-                ui.text(
-                    Face::SemiBold,
-                    15.5,
-                    text_x,
-                    text_block_y,
-                    my3_text(),
-                    &fitted_title,
-                );
-                ui.text(
-                    Face::Regular,
-                    12.5,
-                    text_x,
-                    text_block_y + 22.0,
-                    my3_muted(),
-                    &fitted_sub,
-                );
+            let top = 96.0 + slide_y;
+            let gap = 10.0;
+            let cols = if compact { 2 } else { 3 };
+            let lines = 6 / cols;
+            let tile_w = (content_w - gap * (cols - 1) as f32) / cols as f32;
+            let tile_h = ((h - top - 40.0 - gap * (lines - 1) as f32) / lines as f32)
+                .clamp(64.0, 130.0);
+            for (idx, (icon, title, subtitle, action)) in tiles.into_iter().enumerate() {
+                let cx = content_x + (idx % cols) as f32 * (tile_w + gap);
+                let cy = top + (idx / cols) as f32 * (tile_h + gap);
+                let rect = [cx, cy, tile_w, tile_h];
+                ui.rounded(cx, cy, tile_w, tile_h, 22.0, my3_card_bg());
+                // A stripe of the theme's colour along the foot of the tile.
+                ui.rounded(cx + tile_w * 0.3, cy + tile_h - 4.0, tile_w * 0.4, 3.0, 1.5, my3_accent());
+                let circle = (tile_h * 0.4).min(44.0);
+                let middle = cx + tile_w / 2.0;
+                let block = cy + (tile_h - circle - 36.0) / 2.0;
+                ui.rounded(middle - circle / 2.0, block, circle, circle, circle / 2.0, my3_accent());
+                let ink = crate::ha_launcher::client::ui_theme::active_theme().on_accent;
+                let size = circle * 0.55;
+                ui.icon(icon, middle - size / 2.0, block + (circle - size) / 2.0, size, ink);
+                let name = ui.fit_text(Face::SemiBold, 14.0, title, tile_w - 12.0);
+                let name_w = ui.measure(Face::SemiBold, 14.0, &name);
+                let y = block + circle + 4.0;
+                ui.text(Face::SemiBold, 14.0, middle - name_w / 2.0, y, my3_text(), &name);
+                let sub = ui.fit_text(Face::Regular, 11.0, subtitle, tile_w - 12.0);
+                let sub_w = ui.measure(Face::Regular, 11.0, &sub);
+                ui.text(Face::Regular, 11.0, middle - sub_w / 2.0, y + 18.0, my3_muted(), &sub);
 
                 self.list_targets.push((rect, action));
                 self.targets.push((rect, action));
@@ -4127,7 +4078,6 @@ impl Launcher {
                 self.catalog.scroll = self.catalog.scroll.clamp(0.0, max_scroll);
                 self.list_view = Some([list_top, list_bottom, max_scroll]);
 
-                let theme_str = format!("{} ›", c.theme.preset.label());
                 let ui_scale_str = format!("{} v", c.ui_scale_label());
                 let profile_str = format!("Profile {} v", c.profile + 1);
                 let input_str = format!("{} v", c.input_host.label());
@@ -4148,20 +4098,11 @@ impl Launcher {
                 };
                 let game_anim_off = c.disable_game_animations || touch_cfg.disable_game_animations;
 
-                let rows: [(&str, &str, SettingControl<'_>); 13] = [
+                let rows: [(&str, &str, SettingControl<'_>); 12] = [
                     (
                         "APPEARANCE, DPI SCALING & MOTION",
-                        "Material 3 Expressive theme studio, adaptive phone DPI scaling & animation toggles",
-                        SettingControl::SectionHeader(c.theme.preset.label(), Icon::Settings),
-                    ),
-                    (
-                        "Theme",
-                        "Preset themes, custom solid/accent colors, multi-stop gradients & light/dark mode",
-                        SettingControl::Button(
-                            &theme_str,
-                            Action::SettingsCat(SettingsCategory::Theme),
-                            true,
-                        ),
+                        "Warna tema diganti lewat toko di halaman Play",
+                        SettingControl::SectionHeader("Rex", Icon::Settings),
                     ),
                     (
                         "Launcher UI scale (Phone DPI)",

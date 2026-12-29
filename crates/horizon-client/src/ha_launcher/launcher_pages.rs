@@ -235,6 +235,8 @@ impl AnimState {
 pub(super) enum Action {
     Mascot,
     ShopTheme(u8),
+    MascotHide,
+    Tutor(bool),
     Page(Page),
     SettingsCat(SettingsCategory),
     Play,
@@ -1933,6 +1935,15 @@ impl Launcher {
             self.draw_settings_page(
                 &mut ui, content_x, content_w, h, compact, slide_y, ime_top_dp,
             );
+        }
+
+        // The mascot asks what is wanted on the two shopping pages.
+        if matches!(page, Page::Mods | Page::Packs) && self.catalog.project_modal.is_none() {
+            let ask = seen_for(page == Page::Packs) < 4.0;
+            let line = ask.then_some("Kamu mau cari apa?");
+            rex_mascot(&mut ui, &mut self.targets, content_x, content_w, h, 100.0, line);
+        } else if page != Page::Play {
+            SEEN.with(|s| s.set(None));
         }
 
         // Bottom status strip when not in a full-screen progress dialog.
@@ -6820,6 +6831,15 @@ impl Launcher {
                 MESSAGE.with(|m| *m.borrow_mut() = None);
             }
             Some(Action::ShopTheme(i)) => shop_tap(usize::from(i)),
+            Some(Action::MascotHide) => {
+                let off = std::path::Path::new("maskot_off");
+                let _ = if off.exists() {
+                    std::fs::remove_file(off)
+                } else {
+                    std::fs::write(off, "1")
+                };
+            }
+            Some(Action::Tutor(skip)) => tutor_step(skip),
             None => {}
         }
         Ok(())
@@ -7223,42 +7243,10 @@ fn rex_home(
         ui.text(Face::Medium, 13.0, bx + 14.0, y + 7.0, my3_text(), &line);
         bx += bw + 8.0;
     }
-    static MASCOT: std::sync::OnceLock<Option<(u32, u32, Vec<u8>)>> = std::sync::OnceLock::new();
-    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    let picture = MASCOT.get_or_init(|| {
-        crate::ha_launcher::client::hud::decode(std::path::Path::new("maskot.png"))
-            .ok()
-            .filter(|(pw, ph, _)| *pw <= 512 && *ph <= 512)
-    });
-    let Some((pw, ph, rgba)) = picture else {
-        return;
-    };
-    let height = (h - y - 60.0).clamp(80.0, 230.0);
-    let width = height * *pw as f32 / *ph as f32;
-    let seconds = START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32();
-    let left = x + w - width - 4.0;
-    let top = h - height - 12.0 + (seconds * 2.0).sin() * 4.0;
-    ui.image("rex-maskot", *pw, *ph, rgba, left, top, width, height);
-    targets.push(([left, top, width, height], Action::Mascot));
-    let tapped = MASCOT_TAP.with(|t| t.get());
-    let said = MESSAGE.with(|m| {
-        m.borrow()
-            .as_ref()
-            .filter(|(at, _)| at.elapsed().as_secs() < 4)
-            .map(|(_, text)| text.clone())
-    });
-    let line = said.or_else(|| {
-        tapped
-            .is_some_and(|t| t.elapsed().as_secs() < 3)
-            .then(|| mascot_line(MASCOT_TAPS.with(|n| n.get())).to_string())
-    });
-    if let Some(hello) = line.as_deref() {
-        let bw = ui.measure(Face::SemiBold, 14.0, hello) + 32.0;
-        let bx = (left - bw - 6.0).max(x);
-        ui.rounded(bx, top + 16.0, bw, 36.0, 18.0, my3_accent());
-        let ink = crate::ha_launcher::client::ui_theme::active_theme().on_accent;
-        ui.text(Face::SemiBold, 14.0, bx + 16.0, top + 25.0, ink, hello);
-    }
+    let size = (h - y - 60.0).clamp(80.0, 230.0);
+    SEEN.with(|seen| seen.set(None));
+    rex_mascot(ui, targets, x, w, h, size, None);
+    tutor_box(ui, targets, x, w, y + 80.0);
 }
 
 thread_local! {
@@ -7490,4 +7478,143 @@ fn rex_intro(ui: &mut Ui, t: f32, w: f32, h: f32) {
             y += strip;
         }
     }
+}
+
+/// The player's `maskot.png` at the bottom right with its speech bubble, or the chip that
+/// brings it back.
+fn rex_mascot(
+    ui: &mut Ui,
+    targets: &mut Vec<([f32; 4], Action)>,
+    x: f32,
+    w: f32,
+    h: f32,
+    size: f32,
+    greeting: Option<&str>,
+) {
+    if std::path::Path::new("maskot_off").exists() {
+        let chip = [x + w - 82.0, h - 30.0, 82.0, 24.0];
+        button(ui, targets, chip, "Maskot", Action::MascotHide, false);
+        return;
+    }
+    static MASCOT: std::sync::OnceLock<Option<(u32, u32, Vec<u8>)>> = std::sync::OnceLock::new();
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let picture = MASCOT.get_or_init(|| {
+        crate::ha_launcher::client::hud::decode(std::path::Path::new("maskot.png"))
+            .ok()
+            .filter(|(pw, ph, _)| *pw <= 512 && *ph <= 512)
+    });
+    let Some((pw, ph, rgba)) = picture else {
+        return;
+    };
+    let height = size;
+    let width = height * *pw as f32 / *ph as f32;
+    let seconds = START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32();
+    let left = x + w - width - 4.0;
+    let top = h - height - 12.0 + (seconds * 2.0).sin() * 4.0;
+    ui.image("rex-maskot", *pw, *ph, rgba, left, top, width, height);
+    targets.push(([left, top, width, height], Action::Mascot));
+    let chip = [left - 4.0, h - 30.0, 96.0, 24.0];
+    button(ui, targets, chip, "Sembunyikan", Action::MascotHide, false);
+    let tapped = MASCOT_TAP.with(|t| t.get());
+    let said = MESSAGE.with(|m| {
+        m.borrow()
+            .as_ref()
+            .filter(|(at, _)| at.elapsed().as_secs() < 4)
+            .map(|(_, text)| text.clone())
+    });
+    let line = said.or_else(|| greeting.map(str::to_string)).or_else(|| {
+        tapped
+            .is_some_and(|t| t.elapsed().as_secs() < 3)
+            .then(|| mascot_line(MASCOT_TAPS.with(|n| n.get())).to_string())
+    });
+    if let Some(hello) = line.as_deref() {
+        let bw = ui.measure(Face::SemiBold, 14.0, hello) + 32.0;
+        let bx = (left - bw - 6.0).max(x);
+        ui.rounded(bx, top + 16.0, bw, 36.0, 18.0, my3_accent());
+        let ink = crate::ha_launcher::client::ui_theme::active_theme().on_accent;
+        ui.text(Face::SemiBold, 14.0, bx + 16.0, top + 25.0, ink, hello);
+    }
+}
+
+thread_local! {
+    /// Which shopping page is open, and since when.
+    static SEEN: std::cell::Cell<Option<(bool, std::time::Instant)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Seconds since this shopping page was opened.
+fn seen_for(packs: bool) -> f32 {
+    SEEN.with(|s| {
+        let now = std::time::Instant::now();
+        let since = match s.get() {
+            Some((page, at)) if page == packs => at,
+            _ => now,
+        };
+        s.set(Some((packs, since)));
+        since.elapsed().as_secs_f32()
+    })
+}
+
+const TUTORIAL: [[&str; 2]; 5] = [
+    ["Halo, aku pemandumu!", "Ketuk Lanjut untuk belajar sebentar."],
+    ["Menu ada di sebelah kanan.", "Play, Mods, Resource Pack, dan lainnya."],
+    ["Tekan Play Minecraft untuk bermain.", "Profile untuk ganti profil."],
+    ["Buka aku tiap hari, dapat koin.", "Koin dipakai untuk beli warna tema."],
+    ["Di inventory ada daftar item.", "Ketuk item untuk lihat resepnya."],
+];
+
+thread_local! {
+    static TUTOR: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+/// The step shown: the first run starts at 0; `tutorial_done` ends it for good.
+fn tutor_now() -> usize {
+    TUTOR.with(|t| {
+        let step = t.get().unwrap_or_else(|| {
+            if std::path::Path::new("tutorial_done").exists() {
+                TUTORIAL.len()
+            } else {
+                0
+            }
+        });
+        t.set(Some(step));
+        step
+    })
+}
+
+fn tutor_step(skip: bool) {
+    let now = tutor_now();
+    let next = if skip {
+        TUTORIAL.len()
+    } else if now >= TUTORIAL.len() {
+        0
+    } else {
+        now + 1
+    };
+    TUTOR.with(|t| t.set(Some(next)));
+    if next >= TUTORIAL.len() {
+        let _ = std::fs::write("tutorial_done", "1");
+    }
+}
+
+/// The lesson's card, or the small chip that starts it again.
+fn tutor_box(ui: &mut Ui, targets: &mut Vec<([f32; 4], Action)>, x: f32, w: f32, y: f32) {
+    let Some([first, second]) = TUTORIAL.get(tutor_now()) else {
+        button(ui, targets, [x, y, 82.0, 26.0], "Tutorial", Action::Tutor(false), false);
+        return;
+    };
+    let width = (w * 0.62).min(360.0);
+    ui.rounded(x, y, width, 108.0, 18.0, my3_surface_solid());
+    let top = ui.fit_text(Face::SemiBold, 14.0, first, width - 28.0);
+    ui.text(Face::SemiBold, 14.0, x + 14.0, y + 12.0, my3_text(), &top);
+    let below = ui.fit_text(Face::Regular, 12.0, second, width - 28.0);
+    ui.text(Face::Regular, 12.0, x + 14.0, y + 36.0, my3_muted(), &below);
+    let next = [x + 14.0, y + 66.0, 90.0, 30.0];
+    button(ui, targets, next, "Lanjut", Action::Tutor(false), true);
+    let skip = [x + 112.0, y + 66.0, 90.0, 30.0];
+    button(ui, targets, skip, "Lewati", Action::Tutor(true), false);
+}
+
+fn my3_surface_solid() -> u32 {
+    my3_surface() | 0xFF00_0000
 }

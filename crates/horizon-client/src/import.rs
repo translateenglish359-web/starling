@@ -150,8 +150,7 @@ fn marker_prefix(names: &[String], marker: &str) -> Option<String> {
     })
 }
 
-/// Packs zipped together with their folder can't be read as they are: unpack each into a
-/// folder beside it, and keep the zip as `<name>.zip.asli`.
+/// Zipped packs do not load on every phone, folders do: unpack each into a folder beside it, and keep the zip as `<name>.zip.asli`.
 pub fn unwrap_nested_packs(dir: &Path) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -171,7 +170,7 @@ pub fn unwrap_nested_packs(dir: &Path) {
         else {
             continue;
         };
-        let Some(prefix) = marker_prefix(&names, "pack.mcmeta").filter(|p| !p.is_empty()) else {
+        let Some(prefix) = marker_prefix(&names, "pack.mcmeta") else {
             continue;
         };
         let stem = path

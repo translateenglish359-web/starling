@@ -863,18 +863,22 @@ impl Catalog {
         let settings =
             crate::ha_launcher::client::settings::Settings::load(&game.join("options.txt"));
         self.local.clear();
+        horizon_client::import::unwrap_nested_packs(&game.join("resourcepacks"));
         for kind in crate::ha_launcher::client::content_files::Kind::ALL {
             let dir = game.join(kind.folder());
             if std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink()) {
                 continue;
             }
             for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-                if !entry.file_type().is_ok_and(|t| t.is_file()) {
+                let pack_dir = kind == crate::ha_launcher::client::content_files::Kind::Packs
+                    && entry.path().join("pack.mcmeta").is_file();
+                if !pack_dir && !entry.file_type().is_ok_and(|t| t.is_file()) {
                     continue;
                 }
                 let name = entry.file_name().to_string_lossy().into_owned();
                 let valid = crate::ha_launcher::client::content_files::plain_name(&name)
-                    && (kind.accepts(&name)
+                    && (pack_dir
+                        || kind.accepts(&name)
                         || (kind == crate::ha_launcher::client::content_files::Kind::Mods
                             && name.to_ascii_lowercase().ends_with(".jar")));
                 if !valid {

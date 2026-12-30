@@ -236,6 +236,7 @@ pub(super) enum Action {
     Mascot,
     ShopTheme(u8),
     MascotHide,
+    Pick(usize),
     Tutor(bool),
     Page(Page),
     SettingsCat(SettingsCategory),
@@ -1605,41 +1606,6 @@ impl Launcher {
                 Page::Shaders => crate::ha_launcher::client::content_files::Kind::Shaders,
                 _ => crate::ha_launcher::client::content_files::Kind::Packs,
             };
-            let sub_y = 140.0 + slide_y;
-            button(
-                &mut ui,
-                &mut self.targets,
-                [content_x, sub_y, 114.0, 29.0],
-                "Open folder",
-                Action::OpenFolder(kind),
-                false,
-            );
-            button(
-                &mut ui,
-                &mut self.targets,
-                [content_x + 122.0, sub_y, 114.0, 29.0],
-                "Import file",
-                Action::Import(kind),
-                false,
-            );
-            if !compact {
-                let status_line = self.error.as_deref().unwrap_or(&self.catalog.status);
-                let fitted_status = ui.fit_text(
-                    Face::Regular,
-                    12.5,
-                    status_line,
-                    (content_w - 248.0).max(60.0),
-                );
-                ui.text(
-                    Face::Regular,
-                    12.5,
-                    content_x + 246.0,
-                    sub_y + 5.0,
-                    my3_muted(),
-                    &fitted_status,
-                );
-            }
-
             let bundled: Vec<_> = if page == Page::Mods
                 && self.catalog.config.mod_source
                     == crate::ha_launcher::shader_catalog::Origin::Horizon
@@ -1667,247 +1633,140 @@ impl Launcher {
                             .any(|(id, _, _)| *id == p.id))
                 })
                 .collect();
-            let row_h = 72.0;
-            let row_count = bundled.len() + catalog_rows.len();
-            let top = 176.0 + slide_y;
-            let bottom = h - 46.0;
-            self.catalog.scroll = self
-                .catalog
-                .scroll
-                .clamp(0.0, (row_count as f32 * row_h - (bottom - top)).max(0.0));
-            self.list_view = Some([
-                top,
-                bottom,
-                (row_count as f32 * row_h - (bottom - top)).max(0.0),
-            ]);
-
+            // The list on the left, the chosen one's details on the right.
+            let row_h = 44.0;
+            let count = bundled.len() + catalog_rows.len();
+            let top = 142.0 + slide_y;
+            let bottom = h - 48.0;
+            let most = (count as f32 * row_h - (bottom - top)).max(0.0);
+            self.catalog.scroll = self.catalog.scroll.clamp(0.0, most);
+            self.list_view = Some([top, bottom, most]);
+            let list_w = (content_w * 0.44).clamp(150.0, 320.0);
+            let chosen = PICKED.with(|c| c.get()).min(count.saturating_sub(1));
             let fallback_icon = page_icon(page);
-            ui.set_clip(Some([
-                content_x - 2.0,
-                top,
-                content_w + 4.0,
-                (bottom - top).max(1.0),
-            ]));
 
-            for (row, (id, title, description)) in bundled.iter().enumerate() {
-                let y = top + row as f32 * row_h - self.catalog.scroll;
-                let enabled = self.catalog.bundled_enabled.contains(*id);
-                let card_rect = [content_x, y, content_w - 118.0, 64.0];
-                let btn_rect = [content_x + content_w - 112.0, y + 13.0, 100.0, 38.0];
-                self.list_targets
-                    .push((card_rect, Action::OpenBundledProject(id)));
-                self.list_targets
-                    .push((btn_rect, Action::ToggleBundled(id)));
-                if y + 64.0 < top || y > bottom {
+            ui.set_clip(Some([content_x - 2.0, top, list_w + 4.0, (bottom - top).max(1.0)]));
+            for n in 0..count {
+                let y = top + n as f32 * row_h - self.catalog.scroll;
+                let rect = [content_x, y, list_w, 40.0];
+                self.list_targets.push((rect, Action::Pick(n)));
+                if y + 40.0 < top || y > bottom {
                     continue;
                 }
-                ui.rounded(content_x, y, content_w, 64.0, 14.0, my3_card_bg());
-                ui.border(content_x, y, content_w, 64.0, 14.0, my3_card_border());
-
-                // Project icon: fetched Modrinth PFP if available, else MY3 vector icon badge.
-                let drawn_icon = if let Some((iw, ih, rgba)) = self.catalog.icons.get(*id) {
-                    ui.image(id, *iw, *ih, rgba, content_x + 10.0, y + 10.0, 44.0, 44.0)
+                let (key, title, line) = if n < bundled.len() {
+                    let (id, title, _) = bundled[n];
+                    (id, title, "Bawaan Rex".to_string())
                 } else {
-                    false
+                    let p = catalog_rows[n - bundled.len()].1;
+                    let line = if p.downloads > 0 {
+                        format!("{} unduhan", format_downloads(p.downloads))
+                    } else {
+                        p.source.label().to_string()
+                    };
+                    (p.id.as_str(), p.title.as_str(), line)
                 };
-                if !drawn_icon {
-                    ui.rounded(
-                        content_x + 10.0,
-                        y + 10.0,
-                        44.0,
-                        44.0,
-                        12.0,
-                        my3_accent_soft(),
-                    );
-                    ui.icon(
-                        fallback_icon,
-                        content_x + 21.0,
-                        y + 21.0,
-                        22.0,
-                        my3_accent(),
-                    );
+                let back = if n == chosen { my3_accent_soft() } else { my3_card_bg() };
+                ui.rounded(content_x, y, list_w, 40.0, 12.0, back);
+                if n == chosen {
+                    ui.border(content_x, y, list_w, 40.0, 12.0, my3_accent());
                 }
-
-                // Badge chip ("Built-in • Tap for info")
-                let text_max = (content_w - 190.0).max(80.0);
-                let fitted_title = ui.fit_text(Face::SemiBold, 15.0, title, text_max);
-                let rich_desc = self
-                    .catalog
-                    .enriched_summaries
-                    .get(*id)
-                    .map_or(*description, String::as_str);
-                let summary = ui.fit_text(Face::Regular, 12.5, rich_desc, text_max);
-                ui.text(
-                    Face::SemiBold,
-                    15.0,
-                    content_x + 64.0,
-                    y + 8.0,
-                    my3_text(),
-                    &fitted_title,
-                );
-                ui.text(
-                    Face::Regular,
-                    12.5,
-                    content_x + 64.0,
-                    y + 28.0,
-                    my3_muted(),
-                    &summary,
-                );
-                ui.text(
-                    Face::Medium,
-                    11.0,
-                    content_x + 64.0,
-                    y + 45.0,
-                    my3_accent(),
-                    "Rex Built-in • Tap for versions, Modrinth info & screenshots",
-                );
-                if let Some(c) = ui.clip_rect(card_rect) {
-                    self.targets.push((c, Action::OpenBundledProject(id)));
+                let icon = self.catalog.icons.get(key);
+                let icon = icon.map(|(iw, ih, rgba)| (*iw, *ih, rgba.as_slice()));
+                rex_picture(&mut ui, [content_x + 5.0, y + 5.0, 30.0, 30.0], key, icon, fallback_icon);
+                let room = (list_w - 50.0).max(30.0);
+                let name = ui.fit_text(Face::SemiBold, 12.5, title, room);
+                ui.text(Face::SemiBold, 12.5, content_x + 43.0, y + 5.0, my3_text(), &name);
+                ui.text(Face::Medium, 10.5, content_x + 43.0, y + 23.0, my3_accent(), &line);
+                if let Some(c) = ui.clip_rect(rect) {
+                    self.targets.push((c, Action::Pick(n)));
                 }
-                button(
-                    &mut ui,
-                    &mut self.targets,
-                    btn_rect,
-                    if enabled { "Installed" } else { "Install" },
-                    Action::ToggleBundled(id),
-                    !enabled,
-                );
             }
+            ui.set_clip(None);
 
-            for (row, (i, p)) in catalog_rows.into_iter().enumerate() {
-                let y = top + (row + bundled.len()) as f32 * row_h - self.catalog.scroll;
-                let download = self.catalog.download_label(p);
-                let card_rect = [content_x, y, content_w - 118.0, 64.0];
-                let btn_rect = [content_x + content_w - 112.0, y + 13.0, 100.0, 38.0];
-                self.list_targets.push((card_rect, Action::OpenProject(i)));
-                if download.is_none() {
-                    self.list_targets.push((btn_rect, Action::Install(i)));
-                }
-                if y + 64.0 < top || y > bottom {
-                    continue;
-                }
-                ui.rounded(content_x, y, content_w, 64.0, 14.0, my3_card_bg());
-                ui.border(content_x, y, content_w, 64.0, 14.0, my3_card_border());
-
-                // Project icon: fetched RGBA icon if ready, else MY3 vector icon badge.
-                let drawn_icon = if let Some((iw, ih, rgba)) = self.catalog.icons.get(&p.id) {
-                    ui.image(
-                        &p.id,
-                        *iw,
-                        *ih,
-                        rgba,
-                        content_x + 10.0,
-                        y + 10.0,
-                        44.0,
-                        44.0,
-                    )
+            let px = content_x + list_w + 10.0;
+            let pw = content_w - list_w - 10.0;
+            let ph = (bottom - top).max(120.0);
+            ui.rounded(px, top, pw, ph, 18.0, my3_card_bg());
+            ui.border(px, top, pw, ph, 18.0, my3_card_border());
+            if count == 0 {
+                let empty = "Belum ada hasil";
+                ui.text(Face::Medium, 13.0, px + 16.0, top + 16.0, my3_muted(), empty);
+            } else {
+                let (key, title, line, about) = if chosen < bundled.len() {
+                    let (id, title, about) = bundled[chosen];
+                    let about = self
+                        .catalog
+                        .enriched_summaries
+                        .get(id)
+                        .map_or(about, String::as_str);
+                    (id, title, "Bawaan Rex".to_string(), about)
                 } else {
-                    false
+                    let p = catalog_rows[chosen - bundled.len()].1;
+                    let about = self
+                        .catalog
+                        .enriched_summaries
+                        .get(&p.id)
+                        .map_or(p.summary.as_str(), String::as_str);
+                    let line = if p.downloads > 0 {
+                        format!("{} unduhan", format_downloads(p.downloads))
+                    } else {
+                        p.source.label().to_string()
+                    };
+                    (p.id.as_str(), p.title.as_str(), line, about)
                 };
-                if !drawn_icon {
-                    ui.rounded(
-                        content_x + 10.0,
-                        y + 10.0,
-                        44.0,
-                        44.0,
-                        12.0,
-                        my3_accent_soft(),
-                    );
-                    ui.icon(
-                        fallback_icon,
-                        content_x + 21.0,
-                        y + 21.0,
-                        22.0,
-                        my3_accent(),
-                    );
-                }
-
-                let text_max = (content_w - 190.0).max(80.0);
-                let title = ui.fit_text(Face::SemiBold, 15.0, &p.title, text_max);
-                let rich_summary = self
-                    .catalog
-                    .enriched_summaries
-                    .get(&p.id)
-                    .map_or(p.summary.as_str(), String::as_str);
-                let shown = rich_summary.replace("Horizon", "Rex");
-                let summary = ui.fit_text(Face::Regular, 12.5, &shown, text_max);
-                ui.text(
-                    Face::SemiBold,
-                    15.0,
-                    content_x + 64.0,
-                    y + 8.0,
-                    my3_text(),
-                    &title,
-                );
-                ui.text(
-                    Face::Regular,
-                    12.5,
-                    content_x + 64.0,
-                    y + 28.0,
-                    my3_muted(),
-                    &summary,
-                );
-                let meta_tag = if p.downloads > 0 {
-                    format!(
-                        "{} • {} downloads • Tap for versions & screenshots",
-                        p.source.label(),
-                        format_downloads(p.downloads)
-                    )
-                } else {
-                    format!(
-                        "{} • Tap for versions, description & screenshots",
-                        p.source.label()
-                    )
-                };
-                let fitted_meta = ui.fit_text(Face::Medium, 11.0, &meta_tag, text_max);
-                ui.text(
-                    Face::Medium,
-                    11.0,
-                    content_x + 64.0,
-                    y + 45.0,
-                    my3_accent(),
-                    &fitted_meta,
-                );
-                if let Some(c) = ui.clip_rect(card_rect) {
-                    self.targets.push((c, Action::OpenProject(i)));
-                }
-
-                if let Some(state) = download {
-                    ui.rounded(
-                        btn_rect[0],
-                        btn_rect[1],
-                        btn_rect[2],
-                        btn_rect[3],
-                        19.0,
-                        my3_surface_high(),
-                    );
-                    ui.icon(
-                        Icon::Check,
-                        btn_rect[0] + 10.0,
-                        btn_rect[1] + 11.0,
-                        15.0,
-                        my3_accent(),
-                    );
-                    ui.text(
-                        Face::Medium,
-                        13.0,
-                        btn_rect[0] + 28.0,
-                        btn_rect[1] + 9.0,
-                        my3_text(),
-                        &state,
-                    );
-                    if let Some(c) = ui.clip_rect(btn_rect) {
-                        self.targets.push((c, Action::OpenProject(i)));
+                let icon = self.catalog.icons.get(key);
+                let icon = icon.map(|(iw, ih, rgba)| (*iw, *ih, rgba.as_slice()));
+                rex_picture(&mut ui, [px + 14.0, top + 12.0, 60.0, 60.0], key, icon, fallback_icon);
+                let room = (pw - 100.0).max(40.0);
+                let name = ui.fit_text(Face::SemiBold, 16.0, title, room);
+                ui.text(Face::SemiBold, 16.0, px + 86.0, top + 20.0, my3_text(), &name);
+                ui.text(Face::Medium, 11.5, px + 86.0, top + 46.0, my3_accent(), &line);
+                // The description, wrapped to the panel.
+                let about = about.replace("Horizon", "Rex");
+                let lines = (((ph - 130.0) / 17.0).max(0.0) as usize).max(1);
+                let mut words = about.split_whitespace().peekable();
+                for i in 0..lines {
+                    let mut text = String::new();
+                    while let Some(word) = words.peek() {
+                        let longer = format!("{text} {word}");
+                        let longer = longer.trim_start();
+                        if !text.is_empty() && ui.measure(Face::Regular, 12.0, longer) > pw - 28.0 {
+                            break;
+                        }
+                        text = longer.to_string();
+                        words.next();
                     }
+                    if i + 1 == lines && words.peek().is_some() {
+                        text.push_str(" ...");
+                    }
+                    let fitted = ui.fit_text(Face::Regular, 12.0, &text, pw - 28.0);
+                    let ty = top + 82.0 + i as f32 * 17.0;
+                    ui.text(Face::Regular, 12.0, px + 14.0, ty, my3_muted(), &fitted);
+                }
+
+                let by = top + ph - 44.0;
+                let half = (pw - 36.0) / 2.0;
+                let main = [px + 14.0, by, half, 34.0];
+                let more = [px + 22.0 + half, by, half, 34.0];
+                if chosen < bundled.len() {
+                    let id = bundled[chosen].0;
+                    let enabled = self.catalog.bundled_enabled.contains(id);
+                    let label = if enabled { "Installed" } else { "Install" };
+                    let action = Action::ToggleBundled(id);
+                    button(&mut ui, &mut self.targets, main, label, action, !enabled);
+                    let action = Action::OpenBundledProject(id);
+                    button(&mut ui, &mut self.targets, more, "Detail", action, false);
                 } else {
-                    button(
-                        &mut ui,
-                        &mut self.targets,
-                        btn_rect,
-                        self.catalog.install_button(p),
-                        Action::Install(i),
-                        true,
-                    );
+                    let (i, p) = catalog_rows[chosen - bundled.len()];
+                    if let Some(state) = self.catalog.download_label(p) {
+                        let action = Action::OpenProject(i);
+                        button(&mut ui, &mut self.targets, main, &state, action, false);
+                    } else {
+                        let label = self.catalog.install_button(p);
+                        button(&mut ui, &mut self.targets, main, label, Action::Install(i), true);
+                    }
+                    let action = Action::OpenProject(i);
+                    button(&mut ui, &mut self.targets, more, "Detail", action, false);
                 }
             }
 
@@ -1929,6 +1788,10 @@ impl Launcher {
                 Action::Next,
                 false,
             );
+            let folder = [content_x + 220.0, pager_y, 114.0, 32.0];
+            button(&mut ui, &mut self.targets, folder, "Open folder", Action::OpenFolder(kind), false);
+            let import = [content_x + 342.0, pager_y, 114.0, 32.0];
+            button(&mut ui, &mut self.targets, import, "Import file", Action::Import(kind), false);
         } else if page == Page::Installed {
             self.draw_installed(&mut ui, content_x, content_w, h, compact, slide_y);
         } else {
@@ -6831,6 +6694,7 @@ impl Launcher {
                 MESSAGE.with(|m| *m.borrow_mut() = None);
             }
             Some(Action::ShopTheme(i)) => shop_tap(usize::from(i)),
+            Some(Action::Pick(n)) => PICKED.with(|c| c.set(n)),
             Some(Action::MascotHide) => {
                 let off = std::path::Path::new("maskot_off");
                 let _ = if off.exists() {
@@ -7617,4 +7481,28 @@ fn tutor_box(ui: &mut Ui, targets: &mut Vec<([f32; 4], Action)>, x: f32, w: f32,
 
 fn my3_surface_solid() -> u32 {
     my3_surface() | 0xFF00_0000
+}
+
+thread_local! {
+    /// The row chosen in the mods, packs and shaders list.
+    static PICKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// A project's picture in `rect`, or the page's icon on a soft square.
+fn rex_picture(
+    ui: &mut Ui,
+    rect: [f32; 4],
+    key: &str,
+    picture: Option<(u32, u32, &[u8])>,
+    fallback: Icon,
+) {
+    let [x, y, w, h] = rect;
+    let drawn = match picture {
+        Some((iw, ih, rgba)) => ui.image(key, iw, ih, rgba, x, y, w, h),
+        None => false,
+    };
+    if !drawn {
+        ui.rounded(x, y, w, h, w * 0.25, my3_accent_soft());
+        ui.icon(fallback, x + w * 0.25, y + h * 0.25, w * 0.5, my3_accent());
+    }
 }
